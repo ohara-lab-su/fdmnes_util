@@ -1,6 +1,6 @@
 # Script guide
 
-Run `python <filename> --help` for arguments to the commands in `scripts/`. Filenames are case-sensitive. Configure the two rutile TiO₂ examples in `example/` by editing their Python source. [Usage guide](usage.md)
+Run `python <filename> --help` for arguments to the commands in `scripts/`. Filenames are case-sensitive. Configure the two rutile TiO₂ examples in `example/` by editing their Python source. `make_input.py` generates the input. `run_fdmnes.py` regenerates it from the current settings and runs the calculation. To use a saved input, switch the commented lines in the runner. [Usage guide](usage.md)
 
 ## How SAE used these scripts
 

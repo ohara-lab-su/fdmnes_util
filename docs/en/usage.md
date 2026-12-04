@@ -72,22 +72,26 @@ For variable energy spacing, pass the starting energy to `set_range()`, followed
 
 ### Build and run a calculation from a rutile TiO₂ POSCAR
 
-Use the repository's [input example](https://github.com/ohara-lab-su/fdmnes_util/blob/main/example/make_input.py) and [runner example](https://github.com/ohara-lab-su/fdmnes_util/blob/main/example/run_fdmnes.py). Install `vasp-util` and place `rutile-TiO2_Meagher-Lager-1979_25C.vasp` beside the two scripts. To use a different POSCAR, change `structure` in `make_input.py`.
+Use the repository's [input example](https://github.com/ohara-lab-su/fdmnes_util/blob/main/example/make_input.py) and [runner example](https://github.com/ohara-lab-su/fdmnes_util/blob/main/example/run_fdmnes.py). Install `vasp-util` and place `rutile-TiO2_Meagher-Lager-1979_25C.vasp` beside the two scripts. To use a different POSCAR, change `structure` in `make_input.py`. To generate the input for inspection, run these commands from the repository root.
 
 ```console
 cd example
 ./make_input.py
 ```
 
-`make_input.py` reads the structure with `FdmInp.from_poscar()`, selects Ti with `set_z_absorber(22)`, sets the K edge with `set_edge("K")`, and saves `rutile_TiO2_TiK_R7A.inp`. To select an individual absorbing site, pass its one-based `Crystal` atom row to `set_absorber()` in place of the element selection. Uncomment `# inp.set_quadrupole()` to include quadrupole contributions. The script uses the same format for optional settings such as SCF, polarization, density of states, and broadening. [FdmInp reference](manual_reference.md)
+`make_input.py` reads the structure with `FdmInp.from_poscar()`, selects Ti with `set_z_absorber(22)`, sets the K edge with `set_edge("K")`, and saves `rutile_TiO2_TiK_R6A.inp`. Set the cluster radius in `radius`. The script overwrites an existing `.inp` with the same name using the current settings. To select an individual absorbing site, pass its one-based `Crystal` atom row to `set_absorber()` in place of the element selection. Uncomment `# inp.set_quadrupole()` to include quadrupole contributions. The script uses the same format for optional settings such as SCF, polarization, density of states, and broadening. [FdmInp reference](manual_reference.md)
 
-After checking the input, put the FDMNES executable on PATH as `fdmnes` or set `executable` in `run_fdmnes.py` to its path. Then run the following command.
+Put the FDMNES executable on PATH as `fdmnes` or set `executable` in `run_fdmnes.py` to its path. To launch the calculation, run this command from `example/`.
 
 ```console
 ./run_fdmnes.py
 ```
 
-If you change the saved filename, update `input_file` in `run_fdmnes.py` to match. The runner uses its own directory as the working directory. `FdmRun` creates or updates `fdmfile.txt` with the single input and copies standard output to the screen and `fdmnes-*.log`.
+`run_fdmnes.py` calls `make_input()` to regenerate the input, displays the returned path, and passes that path to `FdmRun`. Changing the radius or output prefix automatically selects the file created with the new settings.
+
+To use a saved `.inp`, comment out `input_file = make_input()` in `run_fdmnes.py`. Uncomment the `input_file = directory / "rutile_TiO2_TiK_R6A.inp"` line below it and set the filename you want to run. This mode skips input generation.
+
+The runner uses its own directory as the working directory. `FdmRun` creates or updates `fdmfile.txt` with the single input and copies standard output to the screen and `fdmnes-*.log`.
 
 ### Guide examples
 
