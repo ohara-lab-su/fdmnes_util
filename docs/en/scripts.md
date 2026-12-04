@@ -1,6 +1,6 @@
 # Script guide
 
-Run `python <filename> --help` for each example's arguments. Filenames are case-sensitive.
+Run `python <filename> --help` for arguments to the commands in `scripts/`. Filenames are case-sensitive. Configure the two rutile TiO₂ examples in `example/` by editing their Python source. [Usage guide](usage.md)
 
 ## How SAE used these scripts
 

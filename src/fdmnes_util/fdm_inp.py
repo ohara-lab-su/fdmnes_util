@@ -16,6 +16,9 @@ class FdmInp:
     `format_year=2026` を選び、`set_structure()` で構造節を、
     `set_absorber()` と `set_edge()` で吸収サイトと吸収端を指定する。
     `set_range()` は計算するエネルギー格子、`set_filout()` は出力の接頭辞を設定する。
+    `set_z_absorber()` は原子番号で吸収元素を選ぶ。専用の設定メソッドで
+    四重極寄与、偏光、自己無撞着計算、状態密度、出力軸、幅付けも更新できる。
+    設定メソッドは FDMNES 入力を編集して同じインスタンスを返す。
     """
     KEYWORDS = FdmInp2016.KEYWORDS
 
@@ -181,12 +184,28 @@ class FdmInp:
 
         Args:
             absorber: 1始まりの原子行番号、または複数サイトの番号の並び。
-                元素の原子番号による指定は FDMNES の Z_absorber を使う。
+                元素の原子番号による指定には set_z_absorber() を使う。
 
         Returns:
             FdmInp: 更新した入力。
         """
         self._editable_reader()._set_absorber(absorber)
+        return self
+
+    def set_z_absorber(self, atomic_numbers: int | Sequence[int]):
+        """原子番号で吸収元素を指定する。
+
+        Args:
+            atomic_numbers: 原子番号（1～118）。同じ吸収端で複数の元素を指定する場合は、
+                原子番号の並びを渡す。個別の原子行を選ぶ場合は `set_absorber()` を使う。
+
+        Returns:
+            FdmInp: 更新した入力。
+
+        Raises:
+            ValueError: 原子番号が有効範囲の整数でない場合。
+        """
+        self._editable_reader()._set_z_absorber(atomic_numbers)
         return self
 
     def set_filout(self, prefix):
@@ -214,6 +233,19 @@ class FdmInp:
         """2026形式の入力に Green が指定されているかを返す。"""
         return "green" in self._editable_reader().tags
 
+    def set_quadrupole(self, enabled: bool = True):
+        """双極子・四重極の交差項と四重極・四重極の項を追加する。
+
+        Args:
+            enabled: True で Quadrupole を追加し、False で取り除く。
+                この指定により双極子・双極子項は変更されない。
+
+        Returns:
+            FdmInp: 更新した入力。
+        """
+        self._editable_reader()._set_flag("Quadrupole", enabled)
+        return self
+
     def set_convolution(self, enabled=True):
         """アークタンジェントモデルによるスペクトルの幅付けを指定する。
 
@@ -238,6 +270,308 @@ class FdmInp:
     def get_spgroup(self):
         """2026形式で指定された空間群を入力表記のまま返す。未指定なら空文字列。"""
         return self._editable_reader()._get_keyword_value("spgroup", default="")
+
+    def set_allsite(self, enabled: bool = True):
+        """吸収サイト別のスペクトル出力を切り替える。
+
+        Args:
+            enabled: True で Allsite を追加し、False で取り除く。
+
+        Returns:
+            FdmInp: 更新した入力。
+        """
+        self._editable_reader()._set_flag("Allsite", enabled)
+        return self
+
+    def set_nonexc(self, enabled: bool = True):
+        """内殻正孔を設けない吸収原子モデルを切り替える。
+
+        Args:
+            enabled: True で Nonexc を追加し、False で取り除く。
+
+        Returns:
+            FdmInp: 更新した入力。
+        """
+        self._editable_reader()._set_flag("Nonexc", enabled)
+        return self
+
+    def set_scf(self, enabled: bool = True):
+        """自己無撞着ポテンシャルの計算を切り替える。
+
+        Args:
+            enabled: True で SCF を追加し、False で取り除く。
+
+        Returns:
+            FdmInp: 更新した入力。
+        """
+        self._editable_reader()._set_flag("SCF", enabled)
+        return self
+
+    def set_scf_exc(self, enabled: bool = True):
+        """内殻励起状態での自己無撞着計算を指定する。
+
+        Args:
+            enabled: True で SCF_exc を追加し、False で取り除く。
+
+        Returns:
+            FdmInp: 更新した入力。
+        """
+        self._editable_reader()._set_flag("SCF_exc", enabled)
+        return self
+
+    def set_energpho(self, enabled: bool = True):
+        """スペクトル出力のエネルギー軸を光子エネルギーに切り替える。
+
+        Args:
+            enabled: True で Energpho を追加し、False で取り除く。
+                `set_range()` で指定する光電子エネルギー範囲の基準は変わらない。
+
+        Returns:
+            FdmInp: 更新した入力。
+        """
+        self._editable_reader()._set_flag("Energpho", enabled)
+        return self
+
+    def set_density_all(self, enabled: bool = True):
+        """すべての原子の軌道別状態密度の出力を切り替える。
+
+        Args:
+            enabled: True で Density_all を追加し、False で取り除く。
+                `set_density()` の代わりに使う。
+
+        Returns:
+            FdmInp: 更新した入力。
+        """
+        self._editable_reader()._set_flag("Density_all", enabled)
+        return self
+
+    def set_density_comp(self, enabled: bool = True):
+        """状態密度の複素球面調和関数による射影出力を切り替える。
+
+        Args:
+            enabled: True で Density_comp を追加し、False で取り除く。
+
+        Returns:
+            FdmInp: 更新した入力。
+        """
+        self._editable_reader()._set_flag("Density_comp", enabled)
+        return self
+
+    def set_header(self, enabled: bool = True):
+        """FDMNES の版と計算日時などを出力ヘッダーに記録する。
+
+        Args:
+            enabled: True で Header を追加し、False で取り除く。
+
+        Returns:
+            FdmInp: 更新した入力。
+        """
+        self._editable_reader()._set_flag("Header", enabled)
+        return self
+
+    def set_r_self(self, radius: float):
+        """自己無撞着計算またはフェルミ準位の評価半径を設定する。
+
+        Args:
+            radius: SCF またはフェルミ準位評価のクラスタ半径。正の有限値（Å）。
+
+        Returns:
+            FdmInp: 更新した入力。
+
+        Raises:
+            ValueError: 指定値がこの項目の有効範囲に入らない場合。
+        """
+        self._editable_reader()._set_numeric_value("R_self", radius, positive=True)
+        return self
+
+    def set_p_self(self, weight: float):
+        """自己無撞着計算の初期混合係数を設定する。
+
+        Args:
+            weight: SCF の電子密度の初期混合係数。無次元の正の有限値。
+
+        Returns:
+            FdmInp: 更新した入力。
+
+        Raises:
+            ValueError: 指定値がこの項目の有効範囲に入らない場合。
+        """
+        self._editable_reader()._set_numeric_value("P_self", weight, positive=True)
+        return self
+
+    def set_delta_e_conv(self, tolerance: float):
+        """自己無撞着計算のエネルギー収束閾値を設定する。
+
+        Args:
+            tolerance: 原子1個当たりの収束閾値。正の有限値（eV）。
+
+        Returns:
+            FdmInp: 更新した入力。
+
+        Raises:
+            ValueError: 指定値がこの項目の有効範囲に入らない場合。
+        """
+        self._editable_reader()._set_numeric_value(
+            "Delta_E_conv",
+            tolerance,
+            positive=True,
+        )
+        return self
+
+    def set_adimp(self, distance: float):
+        """有限差分法の一定格子間隔を設定する。
+
+        Args:
+            distance: 有限差分法の実空間格子間隔。正の有限値（Å）。
+
+        Returns:
+            FdmInp: 更新した入力。
+
+        Raises:
+            ValueError: 指定値がこの項目の有効範囲に入らない場合。
+        """
+        self._editable_reader()._set_numeric_value("Adimp", distance, positive=True)
+        return self
+
+    def set_gaussian(self, width: float):
+        """装置分解能を表すガウス幅を設定する。
+
+        Args:
+            width: ガウス幅。0以上の有限値（eV）。
+
+        Returns:
+            FdmInp: 更新した入力。
+
+        Raises:
+            ValueError: 指定値がこの項目の有効範囲に入らない場合。
+        """
+        self._editable_reader()._set_numeric_value("Gaussian", width, nonnegative=True)
+        return self
+
+    def set_ecent(self, energy: float):
+        """アークタンジェント幅付けモデルの中心エネルギーを設定する。
+
+        Args:
+            energy: 幅が変化する位置の中心エネルギー。有限値（eV）。
+
+        Returns:
+            FdmInp: 更新した入力。
+
+        Raises:
+            ValueError: 指定値がこの項目の有効範囲に入らない場合。
+        """
+        self._editable_reader()._set_numeric_value("Ecent", energy)
+        return self
+
+    def set_elarg(self, width: float):
+        """アークタンジェント幅付けモデルの変化幅を設定する。
+
+        Args:
+            width: 幅付けの変化を決めるエネルギー幅。正の有限値（eV）。
+
+        Returns:
+            FdmInp: 更新した入力。
+
+        Raises:
+            ValueError: 指定値がこの項目の有効範囲に入らない場合。
+        """
+        self._editable_reader()._set_numeric_value("Elarg", width, positive=True)
+        return self
+
+    def set_gamma_max(self, width: float):
+        """高エネルギー側の最終状態の最大幅を設定する。
+
+        Args:
+            width: 最終状態の最大幅。0以上の有限値（eV）。
+
+        Returns:
+            FdmInp: 更新した入力。
+
+        Raises:
+            ValueError: 指定値がこの項目の有効範囲に入らない場合。
+        """
+        self._editable_reader()._set_numeric_value("Gamma_max", width, nonnegative=True)
+        return self
+
+    def set_n_self(self, max_iterations: int):
+        """自己無撞着計算の最大反復数を設定する。
+
+        Args:
+            max_iterations: SCF の最大反復数。正の整数。
+
+        Returns:
+            FdmInp: 更新した入力。
+
+        Raises:
+            ValueError: 指定値がこの項目の有効範囲に入らない場合。
+        """
+        if type(max_iterations) is not int or max_iterations < 1:
+            raise ValueError("N_self requires a positive integer")
+        self._editable_reader()._set_block("N_self", max_iterations)
+        return self
+
+    def set_polarize(self, *orientations: Sequence[float]):
+        """単結晶計算の偏光条件を行ごとに設定する。
+
+        Args:
+            *orientations: 偏光条件を表す3、6、7個の有限値の行を1件以上渡す。
+                各行は正規化した結晶基底で表した偏光の3成分、任意の波数ベクトルの
+                3成分、任意の平均用の重みの順。波数ベクトルを省略するか
+                ゼロにすると、その行は双極子近似で計算する。
+
+        Returns:
+            FdmInp: 更新した入力。
+
+        Raises:
+            ValueError: 行が空、行の値の個数が不正、または値が有限でない場合。
+        """
+        self._editable_reader()._set_polarize(orientations)
+        return self
+
+    def set_density(self, enabled: bool = True):
+        """吸収原子の軌道別状態密度の出力を切り替える。
+
+        Args:
+            enabled: True で Density を追加し、False で取り除く。
+                再度有効にしても既存の `Density` のデータ行は維持する。
+
+        Returns:
+            FdmInp: 更新した入力。
+        """
+        self._editable_reader()._set_density(enabled)
+        return self
+
+    def set_lmax_dosout(self, maximum: int):
+        """状態密度出力の方位量子数の上限を設定する。
+
+        Args:
+            maximum: 状態密度の出力に含める方位量子数の上限。0以上の整数。
+
+        Returns:
+            FdmInp: 更新した入力。
+
+        Raises:
+            ValueError: 指定値がこの項目の有効範囲に入らない場合。
+        """
+        self._editable_reader()._set_lmax_dosout(maximum)
+        return self
+
+    def set_gamma_hole(self, width: float, *other_widths: float):
+        """畳み込みで使う内殻正孔幅を設定する。
+
+        Args:
+            width: 内殻正孔幅（eV）。0以上の有限値。
+            *other_widths: 二重吸収端で2つ目の幅を指定する場合に渡す。
+                例えば L23 では最初が L2、2つ目が L3 の幅。
+
+        Returns:
+            FdmInp: 更新した入力。
+
+        Raises:
+            ValueError: 指定値がこの項目の有効範囲に入らない場合。
+        """
+        self._editable_reader()._set_gamma_hole((width, *other_widths))
+        return self
 
     def remove_block(self, keyword, *, old_rows=None):
         """指定した入力ブロックを取り除く。"""

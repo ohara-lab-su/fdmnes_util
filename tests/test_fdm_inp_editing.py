@@ -55,6 +55,35 @@ def test_variable_block_replacement_requires_an_explicit_boundary():
     assert model.render_input() == "Calculation\n  b.txt\n  0.5 0.25\nEnd\n"
 
 
+def test_set_z_absorber_writes_and_replaces_atomic_numbers():
+    model = FdmInp(None, format_year=2026)
+    model.set_z_absorber(22)
+    assert model.tags["z_absorber"] == ["22"]
+
+    model.set_z_absorber((22, 8))
+    assert model.tags["z_absorber"] == ["22 8"]
+    assert model.render_input().splitlines().count("Z_absorber") == 1
+
+    with pytest.raises(ValueError, match="atomic numbers"):
+        model.set_z_absorber((22, 119))
+    assert model.tags["z_absorber"] == ["22 8"]
+
+
+def test_set_quadrupole_indexes_and_toggles_only_active_flag():
+    model = FdmInp.from_text(
+        "Range\n-5 0.1 10\n! Quadrupole\nQuadrupole\nConvolution\nEnd\n",
+    )
+    assert model.tags["range"] == ["-5 0.1 10"]
+    assert model.tags["quadrupole"] == []
+    model.set_quadrupole(True)
+    assert model.render_input().splitlines().count("Quadrupole") == 1
+
+    model.set_quadrupole(False)
+    assert "quadrupole" not in model.tags
+    assert "! Quadrupole\nConvolution\nEnd\n" in model.render_input()
+    assert model.get_convolution()
+
+
 def test_ordered_inputs_restore_original_job_list(tmp_path, monkeypatch):
     executable = tmp_path / "fdmnes"
     executable.touch()
