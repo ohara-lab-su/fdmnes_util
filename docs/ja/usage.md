@@ -79,7 +79,7 @@ cd example
 ./make_input.py
 ```
 
-`make_input.py` は構造を `FdmInp.from_poscar()` で読み、`set_z_absorber(22)` で Ti を選び、`set_edge("K")` で K 端を指定し、`rutile_TiO2_TiK_R7A.inp` を保存します。個別の吸収サイトを使う場合は、元素指定の代わりに `set_absorber()` へ `Crystal` の1始まりの原子行番号を渡します。四重極寄与が必要なら `# inp.set_quadrupole()` のコメントを外します。SCF、偏光、状態密度、幅付けなどの設定例も同じ形式で記載しています。 [FdmInp リファレンス](manual_reference.md#fdminp)
+`make_input.py` は構造を `FdmInp.from_poscar()` で読み、`set_z_absorber(22)` で Ti を選び、`set_edge("K")` で K 端を指定し、`rutile_TiO2_TiK_R7A.inp` を保存します。個別の吸収サイトを使う場合は、元素指定の代わりに `set_absorber()` へ `Crystal` の1始まりの原子行番号を渡します。四重極寄与が必要なら `# inp.set_quadrupole()` のコメントを外します。SCF、偏光、状態密度、幅付けなどの設定例も同じ形式で記載しています。 [FdmInp リファレンス](manual_reference.md)
 
 入力を確認した後、FDMNES 本体を `fdmnes` として PATH に置くか、`run_fdmnes.py` の `executable` に実行ファイルのパスを指定して、次を実行します。
 
