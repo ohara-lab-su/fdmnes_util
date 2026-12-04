@@ -72,11 +72,14 @@ For variable energy spacing, pass the starting energy to `set_range()`, followed
 
 ### Build and run a calculation from a rutile TiO₂ POSCAR
 
-Use the repository's [input example](https://github.com/ohara-lab-su/fdmnes_util/blob/main/example/make_input.py) and [runner example](https://github.com/ohara-lab-su/fdmnes_util/blob/main/example/run_fdmnes.py). Install `vasp-util` and place `rutile-TiO2_Meagher-Lager-1979_25C.vasp` beside the two scripts. To use a different POSCAR, change `structure` in `make_input.py`. To generate the input for inspection, run these commands from the repository root.
+Run `fdmnes_util install example` in the working directory to copy `make_input.py` and `run_fdmnes.py` into `example/`. Use `--directory` to choose its parent directory. Existing files are overwritten only with `--force`.
+
+Install `vasp-util`, obtain `rutile-TiO2_Meagher-Lager-1979_25C.vasp` separately, and place it beside the two scripts. To use a different POSCAR, change `structure` in `make_input.py`.
 
 ```console
+fdmnes_util install example
 cd example
-./make_input.py
+python make_input.py
 ```
 
 `make_input.py` reads the structure with `FdmInp.from_poscar()`, selects Ti with `set_z_absorber(22)`, sets the K edge with `set_edge("K")`, and saves `rutile_TiO2_TiK_R6A.inp`. Set the cluster radius in `radius`. The script overwrites an existing `.inp` with the same name using the current settings. To select an individual absorbing site, pass its one-based `Crystal` atom row to `set_absorber()` in place of the element selection. Uncomment `# inp.set_quadrupole()` to include quadrupole contributions. The script uses the same format for optional settings such as SCF, polarization, density of states, and broadening. [FdmInp reference](manual_reference.md)

@@ -20,10 +20,10 @@ where = ["src"]
 
 [project.scripts]
 fdmnes_util = "fdmnes_util.cli:main"
-fdmnes-util = "fdmnes_util.cli:main"
 
 [tool.setuptools.package-data]
 fdmnes_util = ["atomic_symbols.list"]
 
 [tool.setuptools.data-files]
 "share/fdmnes_util/scripts" = ["scripts/*.py"]
+"share/fdmnes_util/example" = ["example/*.py"]

@@ -147,6 +147,8 @@ FdmRun().run(input_file)
 
 ### ルチル TiO₂ の入力作成と実行
 
+`fdmnes_util install example` は、入力作成・実行の2本を作業ディレクトリの `example/` にコピーします。実行に必要な POSCAR は別途用意します。
+
 [入力作成例](example/make_input.py) は同じディレクトリの POSCAR を読み、`set_z_absorber(22)` と `set_edge("K")` で Ti K 端の入力を保存します。四重極寄与は `set_quadrupole()` のコメントを外して設定します。SCF、有限差分法の格子間隔、偏光、状態密度、光子エネルギー軸、幅付けも専用メソッドで指定できます。いずれも2026形式の入力編集に対応します。 [API リファレンス](docs/ja/manual_reference.md#fdminp)
 
 [実行例](example/run_fdmnes.py) は、実行のたびに作成側の現在の設定で `.inp` を作り直し、そのファイルを FDMNES に渡します。同名の入力は上書きされます。保存済みの入力をそのまま実行する場合は、実行スクリプト内のコメントで切り替えます。構造ファイルの用意と実行手順は利用ガイドを参照してください。 [利用ガイド](docs/ja/usage.md)

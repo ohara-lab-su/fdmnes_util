@@ -8,6 +8,10 @@
 
 The [Japanese changelog](CHANGELOG.ja.md) is the source for this translation.
 
+## Unreleased
+
+- Added `fdmnes_util install example` to copy the rutile TiO₂ input and runner examples.
+
 ## v0.1.11 (2026-12-04)
 
 ### Bug fixes
