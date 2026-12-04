@@ -72,22 +72,26 @@ FdmRun().run(job, timeout=120)
 
 ### ルチル TiO₂ の POSCAR から作成して実行する
 
-リポジトリの [入力作成例](https://github.com/ohara-lab-su/fdmnes_util/blob/main/example/make_input.py) と [実行例](https://github.com/ohara-lab-su/fdmnes_util/blob/main/example/run_fdmnes.py) を使います。`vasp-util` を導入し、構造ファイル `rutile-TiO2_Meagher-Lager-1979_25C.vasp` を2本のスクリプトと同じディレクトリに置きます。別の POSCAR を使う場合は `make_input.py` の `structure` を変更します。
+リポジトリの [入力作成例](https://github.com/ohara-lab-su/fdmnes_util/blob/main/example/make_input.py) と [実行例](https://github.com/ohara-lab-su/fdmnes_util/blob/main/example/run_fdmnes.py) を使います。`vasp-util` を導入し、構造ファイル `rutile-TiO2_Meagher-Lager-1979_25C.vasp` を2本のスクリプトと同じディレクトリに置きます。別の POSCAR を使う場合は `make_input.py` の `structure` を変更します。入力だけを作って確認する場合は、リポジトリのルートから次を実行します。
 
 ```console
 cd example
 ./make_input.py
 ```
 
-`make_input.py` は構造を `FdmInp.from_poscar()` で読み、`set_z_absorber(22)` で Ti を選び、`set_edge("K")` で K 端を指定し、`rutile_TiO2_TiK_R7A.inp` を保存します。個別の吸収サイトを使う場合は、元素指定の代わりに `set_absorber()` へ `Crystal` の1始まりの原子行番号を渡します。四重極寄与が必要なら `# inp.set_quadrupole()` のコメントを外します。SCF、偏光、状態密度、幅付けなどの設定例も同じ形式で記載しています。 [FdmInp リファレンス](manual_reference.md)
+`make_input.py` は構造を `FdmInp.from_poscar()` で読み、`set_z_absorber(22)` で Ti を選び、`set_edge("K")` で K 端を指定し、`rutile_TiO2_TiK_R6A.inp` を保存します。半径はスクリプトの `radius` で指定し、保存先に同名の `.inp` があれば現在の設定で上書きします。個別の吸収サイトを使う場合は、元素指定の代わりに `set_absorber()` へ `Crystal` の1始まりの原子行番号を渡します。四重極寄与が必要なら `# inp.set_quadrupole()` のコメントを外します。SCF、偏光、状態密度、幅付けなどの設定例も同じ形式で記載しています。 [FdmInp リファレンス](manual_reference.md)
 
-入力を確認した後、FDMNES 本体を `fdmnes` として PATH に置くか、`run_fdmnes.py` の `executable` に実行ファイルのパスを指定して、次を実行します。
+FDMNES 本体を `fdmnes` として PATH に置くか、`run_fdmnes.py` の `executable` に実行ファイルのパスを指定します。計算を起動するには `example/` で次を実行します。
 
 ```console
 ./run_fdmnes.py
 ```
 
-保存名を変えた場合は `run_fdmnes.py` の `input_file` も合わせます。実行側はスクリプトと同じディレクトリを作業場所とし、`FdmRun` が `fdmfile.txt` をその入力1件で作成または更新します。標準出力は画面と `fdmnes-*.log` に流れます。
+`run_fdmnes.py` は `make_input()` を呼んで入力を作り直し、返されたパスを実行対象として表示してから `FdmRun` に渡します。半径や出力接頭辞を変更すると、実行対象も作成されたファイルに切り替わります。
+
+保存済みの `.inp` を使う場合は、`run_fdmnes.py` の `input_file = make_input()` をコメントアウトします。その直下の `input_file = directory / "rutile_TiO2_TiK_R6A.inp"` のコメントを外し、使うファイル名に合わせます。このモードでは入力作成を省きます。
+
+実行側はスクリプトと同じディレクトリを作業場所とし、`FdmRun` が `fdmfile.txt` をその入力1件で作成または更新します。標準出力は画面と `fdmnes-*.log` に流れます。
 
 ### マニュアルの計算例
 

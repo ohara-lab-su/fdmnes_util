@@ -6,11 +6,16 @@ from pathlib import Path
 from fdmnes_util.fdm_inp import FdmInp
 
 
-def main() -> None:
-    """計算条件を設定して FDMNES 入力を保存する。"""
+def make_input() -> Path:
+    """現在の計算条件で FDMNES 入力を保存する。同名の入力は上書きする。
+
+    Returns:
+        Path: 作成または更新した計算入力のパス。
+    """
     directory = Path(__file__).resolve().parent
     structure = directory / "rutile-TiO2_Meagher-Lager-1979_25C.vasp"
-    radius = 7.0
+    #radius = 7.0
+    radius = 6.0
 
     # POSCAR の周期単位胞を Crystal 節として読み込む。
     inp = FdmInp.from_poscar(structure)
@@ -117,9 +122,9 @@ def main() -> None:
     # 出力ヘッダーに FDMNES の版と計算日時を記録する場合に使う。
     # inp.set_header()
 
-    # 新しい計算入力を保存する。既存の同名ファイルは save() が拒否する。
-    print(inp.save(directory / f"{prefix}.inp"))
+    # 同名の入力があれば、現在の計算条件で上書きする。
+    return inp.save(directory / f"{prefix}.inp", overwrite=True)
 
 
 if __name__ == "__main__":
-    main()
+    print(make_input())

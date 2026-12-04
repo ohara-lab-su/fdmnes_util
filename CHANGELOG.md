@@ -8,6 +8,17 @@
 
 The [Japanese changelog](CHANGELOG.ja.md) is the source for this translation.
 
+## v0.1.11 (2026-12-04)
+
+### Bug fixes
+
+- The rutile TiO₂ runner now regenerates the input from the current settings in `make_input.py`. This replaces the hardcoded selection of `R7A.inp`. The input script overwrites a same-named input and returns its path. The runner displays the selected path and passes it to `FdmRun`. To use a saved input, switch the commented lines in the runner.
+- Fixed an unresolved heading link in the Japanese and English Pages usage guides by linking directly to the API reference document.
+
+### Documentation
+
+- Documented input regeneration, overwriting, and saved-input mode in the Japanese and English READMEs, Pages usage guides, and script guides.
+
 ## v0.1.10 (2026-12-04)
 
 ### Added

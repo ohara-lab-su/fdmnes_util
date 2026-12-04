@@ -144,7 +144,7 @@ Use `set_structure()` to build a `Crystal` or `Molecule` section. Set the calcul
 
 The [input example](example/make_input.py) reads a POSCAR beside the script and saves an input for the Ti K edge using `set_z_absorber(22)` and `set_edge("K")`. Uncomment `set_quadrupole()` to include quadrupole contributions. Dedicated methods also cover SCF, finite-difference grid spacing, polarization, density of states, the photon-energy output axis, and broadening. These methods edit 2026-format inputs. [API reference](docs/en/manual_reference.md#fdminp)
 
-After checking the generated input, use the [runner example](example/run_fdmnes.py) to run the saved `.inp`. The usage guide covers the structure file, executable path, and commands. [Usage guide](docs/en/usage.md)
+The [runner example](example/run_fdmnes.py) rebuilds the `.inp` from the current settings in the input script each time it runs, then passes that file to FDMNES. An existing input with the same name is overwritten. To run a saved input as-is, switch the commented lines in the runner. The usage guide covers the structure file and commands. [Usage guide](docs/en/usage.md)
 
 ### Run multiple inputs in order
 
