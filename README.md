@@ -7,6 +7,8 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/fdmnes_util/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+[Changelog](CHANGELOG.md)
+
 A Python class library for reading and analyzing FDMNES input and output files.
 
 FDMNES produces different types of files for calculation settings, calculation logs, XANES spectra, site- and orbital-resolved density of states (SD), and convolved spectra. This package groups file operations by format, including reading and writing where supported. Numerical analysis and plotting belong to separate classes.
@@ -128,6 +130,8 @@ FdmRun().run(input_file)
 | `set_structure(cell, *atoms)` | Set the crystal cell parameters and the rows of atomic numbers and fractional coordinates. Use `molecule=True` for a molecular structure section. |
 | `set_filout(prefix)` / `get_filout()` | Set or read the prefix used for calculation output files. |
 | `set_absorber(index)` / `get_absorber()` | Select an absorbing site by its one-based atom row in the structure. Use `get_absorbers()` to read multiple sites. |
+| `set_z_absorber(atomic_numbers)` | Select absorbing elements by atomic number. For Ti, use `set_z_absorber(22)`. |
+| `set_quadrupole(enabled=True)` | Include quadrupole contributions. Pass `False` to remove the keyword. |
 | `set_edge(edge)` / `get_edge()` | Set or read the absorption edge, such as K, L₃, or L₂ and L₃ together. |
 | `set_range(emin, step, emax)` / `get_range()` | Set or read the photoelectron energy limits and step in eV relative to the Fermi level. |
 | `set_radius(radius)` | Set the cluster radius in ångströms. |
@@ -135,6 +139,12 @@ FdmRun().run(input_file)
 | `FdmRun.run(input_file)` | Launch FDMNES with the saved input file. |
 
 Use `set_structure()` to build a `Crystal` or `Molecule` section. Set the calculation range and absorption edge with `set_range()` and `set_edge()`. For options without a dedicated method, pass the keyword and its data rows to `set_keyword()` in the format described in the FDMNES manual.
+
+### Prepare and run a rutile TiO₂ calculation
+
+The [input example](example/make_input.py) reads a POSCAR beside the script and saves an input for the Ti K edge using `set_z_absorber(22)` and `set_edge("K")`. Uncomment `set_quadrupole()` to include quadrupole contributions. Dedicated methods also cover SCF, finite-difference grid spacing, polarization, density of states, the photon-energy output axis, and broadening. These methods edit 2026-format inputs. [API reference](docs/en/manual_reference.md#fdminp)
+
+After checking the generated input, use the [runner example](example/run_fdmnes.py) to run the saved `.inp`. The usage guide covers the structure file, executable path, and commands. [Usage guide](docs/en/usage.md)
 
 ### Run multiple inputs in order
 

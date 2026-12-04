@@ -8,6 +8,8 @@
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
 
+[変更履歴](CHANGELOG.ja.md)
+
 FDMNESの計算入力・出力ファイルを扱うためのPythonクラスライブラリです。
 
 FDMNESでは、計算条件を記述する入力ファイルのほか、計算ログ、XANESスペクトル、状態密度（SD）、畳み込み後のスペクトルなど、目的の異なるファイルが出力されます。本ライブラリでは、これらを**ファイルの種類ごとに独立したクラス**として扱います。ファイルの読み込みと、スペクトルの数値処理、グラフ作成は別のクラスに分けています。
@@ -133,6 +135,8 @@ FdmRun().run(input_file)
 | `set_structure(cell, *atoms)` | 結晶の格子定数と、原子番号・分率座標の各行を設定します。分子の構造節を作る場合は `molecule=True` を指定します。 |
 | `set_filout(prefix)` / `get_filout()` | 計算結果のファイル名に使う接頭辞を設定・取得します。 |
 | `set_absorber(index)` / `get_absorber()` | 構造節の1始まりの原子行番号で吸収サイトを指定します。複数サイトの取得には `get_absorbers()` を使います。 |
+| `set_z_absorber(atomic_numbers)` | 原子番号で吸収元素を指定します。例は Ti の `set_z_absorber(22)` です。 |
+| `set_quadrupole(enabled=True)` | 四重極寄与を有効にします。`False` で指定を取り除きます。 |
 | `set_edge(edge)` / `get_edge()` | K、L₃、L₂・L₃ などの吸収端を指定・取得します。 |
 | `set_range(emin, step, emax)` / `get_range()` | フェルミ準位を基準とする光電子エネルギーの範囲と刻み幅を eV 単位で設定・取得します。 |
 | `set_radius(radius)` | 計算に使うクラスタ半径を Å 単位で設定します。 |
@@ -140,6 +144,12 @@ FdmRun().run(input_file)
 | `FdmRun.run(input_file)` | 保存済みの入力ファイルを指定して FDMNES を起動します。 |
 
 結晶や分子の構造節（`Crystal`、`Molecule`）を作るときは `set_structure()` を使います。計算範囲や吸収端は `set_range()` や `set_edge()` で指定します。専用メソッドが用意されていない項目を追加・編集するときは、FDMNES マニュアルの書式に沿ってキーワードとデータ行を `set_keyword()` に渡します。
+
+### ルチル TiO₂ の入力作成と実行
+
+[入力作成例](example/make_input.py) は同じディレクトリの POSCAR を読み、`set_z_absorber(22)` と `set_edge("K")` で Ti K 端の入力を保存します。四重極寄与は `set_quadrupole()` のコメントを外して設定します。SCF、有限差分法の格子間隔、偏光、状態密度、光子エネルギー軸、幅付けも専用メソッドで指定できます。いずれも2026形式の入力編集に対応します。 [API リファレンス](docs/ja/manual_reference.md#fdminp)
+
+入力を確認したら、[実行例](example/run_fdmnes.py) で保存済みの `.inp` を実行します。構造ファイルの用意、FDMNES のパス、実行手順は利用ガイドを参照してください。 [利用ガイド](docs/ja/usage.md)
 
 ### 複数の入力を順に実行する
 

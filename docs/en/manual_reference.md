@@ -47,6 +47,36 @@ Use `format_year=2026` for the setters and for `get_range()`, `get_edge()`, `get
 | `render(absorber: int=1, fileout: str='Cu', energy_range: str='-15. 0.2  0. 0.5 10. 1. 45.', edge: str='K', radius: float=5, molecule: bool=False, structure_writer=None)` (static) | `absorber` Absorber number in the FDMNES input. `fileout` Prefix for calculated output files. `energy_range` Energy mesh definition in electronvolts. `edge` Absorption edge, for example K or L3. `radius` Cluster radius in angstroms. `molecule` Select the Molecule keyword instead of Crystal. `structure_writer` Object providing the FDMNES structure section. | str: FDMNES input content including the structural section. |
 | `write(filename: str \| Path='read_pdb.inp', **kwargs)` (static) | `filename` Destination filename. `**kwargs` Settings passed to `render()`, with the same defaults. | Path: Destination of the written input file. |
 
+#### Calculation input settings in v0.1.10
+
+These methods edit 2026-format inputs and return the updated `FdmInp`. Pass `enabled=False` to remove the corresponding keyword.
+
+| Method | FDMNES keyword | Input and behavior |
+| --- | --- | --- |
+| `set_z_absorber(atomic_numbers)` | `Z_absorber` | Atomic number (1–118), or a sequence of atomic numbers for the same absorption edge. |
+| `set_quadrupole(enabled=True)` | `Quadrupole` | Include the dipole–quadrupole and quadrupole–quadrupole contributions alongside the dipole term. |
+| `set_allsite(enabled=True)` | `Allsite` | Output a spectrum for each absorbing site. |
+| `set_nonexc(enabled=True)` | `Nonexc` | Use an absorber model without a core hole. |
+| `set_scf(enabled=True)` | `SCF` | Calculate a self-consistent potential. |
+| `set_scf_exc(enabled=True)` | `SCF_exc` | Use a core-excited state for the SCF calculation. |
+| `set_r_self(radius)` | `R_self` | Cluster radius for SCF or Fermi-level evaluation. Positive and finite, in Å. |
+| `set_n_self(max_iterations)` | `N_self` | Maximum number of SCF iterations. A positive integer. |
+| `set_p_self(weight)` | `P_self` | Initial SCF density mixing weight. Positive, finite, and dimensionless. |
+| `set_delta_e_conv(tolerance)` | `Delta_E_conv` | Energy convergence threshold per atom. Positive and finite, in eV. |
+| `set_adimp(distance)` | `Adimp` | Constant real-space grid spacing for the finite-difference method. Positive and finite, in Å. |
+| `set_polarize(*orientations)` | `Polarize` | One or more rows of 3, 6, or 7 finite values. Each row gives three polarization components, optionally three wave-vector components, then an optional weight. |
+| `set_energpho(enabled=True)` | `Energpho` | Use photon energy as the output axis. The energy reference for `set_range()` remains the same. |
+| `set_density(enabled=True)` | `Density` | Output the absorber's orbital-resolved density of states. Enabling again preserves any existing `Density` data rows. |
+| `set_density_all(enabled=True)` | `Density_all` | Output the orbital-resolved density of states for all atoms. Use it in place of `set_density()`. |
+| `set_density_comp(enabled=True)` | `Density_comp` | Use complex spherical harmonics for the density-of-states output. |
+| `set_lmax_dosout(maximum)` | `Lmax_DOSout` | Angular momentum limit for the density-of-states output. A nonnegative integer. |
+| `set_header(enabled=True)` | `Header` | Include the FDMNES release and calculation date and time in the output header. |
+| `set_gamma_hole(width, *other_widths)` | `Gamma_hole` | One nonnegative finite core-hole width in eV, or two for a double edge. |
+| `set_gaussian(width)` | `Gaussian` | Gaussian width for instrumental broadening. Nonnegative and finite, in eV. |
+| `set_ecent(energy)` | `Ecent` | Center energy of the arctangent broadening model. A finite value in eV. |
+| `set_elarg(width)` | `Elarg` | Transition width of the arctangent broadening model. Positive and finite, in eV. |
+| `set_gamma_max(width)` | `Gamma_max` | Maximum final-state width at high energies. Nonnegative and finite, in eV. |
+
 **Example**
 
 ```python

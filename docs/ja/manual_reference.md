@@ -47,6 +47,36 @@
 | `render(absorber: int=1, fileout: str='Cu', energy_range: str='-15. 0.2  0. 0.5 10. 1. 45.', edge: str='K', radius: float=5, molecule: bool=False, structure_writer=None)` (静的) | absorber は吸収原子番号、fileout は結果の接頭辞、energy_range は eV 単位の格子指定、edge は吸収端名、radius は半径（Å）、molecule は分子指定、structure_writer は構造節を生成するオブジェクト。structure_writer を省くと ValueError。 | str。構造節を含む計算入力。 |
 | `write(filename: str \| Path='read_pdb.inp', **kwargs)` (静的) | filename は保存先。kwargs は render() に渡す引数で、既定値も共通。 | Path。保存先。 |
 
+#### v0.1.10 の計算入力設定
+
+以下は2026形式の編集メソッドです。いずれも更新した `FdmInp` を返します。`enabled=False` は対応するキーワードを取り除きます。
+
+| メソッド | FDMNES キーワード | 入力と動作 |
+| --- | --- | --- |
+| `set_z_absorber(atomic_numbers)` | `Z_absorber` | 原子番号（1～118）。同じ吸収端で複数元素を計算する場合は整数の並びを渡す。 |
+| `set_quadrupole(enabled=True)` | `Quadrupole` | 四重極寄与を切り替える。双極子・双極子項は引き続き計算対象。 |
+| `set_allsite(enabled=True)` | `Allsite` | 吸収サイトごとのスペクトルを出力する。 |
+| `set_nonexc(enabled=True)` | `Nonexc` | 吸収原子を内殻正孔なしで扱う。 |
+| `set_scf(enabled=True)` | `SCF` | 自己無撞着ポテンシャルを計算する。 |
+| `set_scf_exc(enabled=True)` | `SCF_exc` | SCF に内殻励起状態を使う場合に有効にする。 |
+| `set_r_self(radius)` | `R_self` | SCF またはフェルミ準位評価のクラスタ半径。正の有限値（Å）。 |
+| `set_n_self(max_iterations)` | `N_self` | SCF の最大反復数。正の整数。 |
+| `set_p_self(weight)` | `P_self` | SCF の電子密度の初期混合係数。無次元の正の有限値。 |
+| `set_delta_e_conv(tolerance)` | `Delta_E_conv` | 原子1個当たりの収束閾値。正の有限値（eV）。 |
+| `set_adimp(distance)` | `Adimp` | 有限差分法の実空間格子間隔。正の有限値（Å）。 |
+| `set_polarize(*orientations)` | `Polarize` | 各行は偏光の3成分、必要に応じて波数ベクトルの3成分、さらに重みの順。有限な3、6、7値を持つ行を1件以上指定する。 |
+| `set_energpho(enabled=True)` | `Energpho` | 横軸を光子エネルギーで出力する。`set_range()` で指定する光電子エネルギー範囲の基準は変わらない。 |
+| `set_density(enabled=True)` | `Density` | 吸収原子の軌道別状態密度を出力する。再度有効にしても既存の `Density` のデータ行は維持する。 |
+| `set_density_all(enabled=True)` | `Density_all` | 全原子分の軌道別状態密度を出力する。`set_density()` の代わりに使う。 |
+| `set_density_comp(enabled=True)` | `Density_comp` | 状態密度の出力に複素球面調和関数を使う。 |
+| `set_lmax_dosout(maximum)` | `Lmax_DOSout` | 状態密度の出力に含める方位量子数の上限。0以上の整数。 |
+| `set_header(enabled=True)` | `Header` | FDMNES の版、計算日時などをヘッダーに出力する。 |
+| `set_gamma_hole(width, *other_widths)` | `Gamma_hole` | 内殻正孔幅（eV）。0以上の有限値を1つ、二重吸収端では2つ指定できる。 |
+| `set_gaussian(width)` | `Gaussian` | ガウス幅。0以上の有限値（eV）。 |
+| `set_ecent(energy)` | `Ecent` | 幅が変化する位置の中心エネルギー。有限値（eV）。 |
+| `set_elarg(width)` | `Elarg` | 幅付けの変化を決めるエネルギー幅。正の有限値（eV）。 |
+| `set_gamma_max(width)` | `Gamma_max` | 最終状態の最大幅。0以上の有限値（eV）。 |
+
 **使用例**
 
 ```python

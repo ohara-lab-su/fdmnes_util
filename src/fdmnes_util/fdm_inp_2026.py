@@ -39,18 +39,38 @@ class FdmInp2026:
     _ALIASES = {"file_out": "filout", "fileout": "filout", "fil_out": "filout"}
     _SINGLE_ROW = {
         "absorber",
+        "adimp",
         "conv_out",
+        "delta_e_conv",
+        "ecent",
         "edge",
+        "elarg",
         "filout",
+        "gamma_hole",
+        "gamma_max",
+        "gaussian",
         "lmax_dosout",
         "n_self",
+        "p_self",
         "r_self",
         "radius",
         "range",
         "spgroup",
         "z_absorber",
     }
-    _FLAGS = {"convolution", "density_comp", "green", "scf"}
+    _FLAGS = {
+        "allsite",
+        "convolution",
+        "density_all",
+        "density_comp",
+        "energpho",
+        "green",
+        "header",
+        "nonexc",
+        "quadrupole",
+        "scf",
+        "scf_exc",
+    }
     _BLOCK_HEADERS = (
         _SINGLE_ROW
         | _FLAGS
@@ -63,6 +83,7 @@ class FdmInp2026:
             "molecule",
             "polarise",
             "polarisation",
+            "polarize",
             "surface",
             "tddft",
         }
@@ -290,8 +311,7 @@ class FdmInp2026:
         if density_complex:
             keywords.append(" Density_comp\n\n")
         if lmax_dosout is not None:
-            if type(lmax_dosout) is not int or lmax_dosout < 0:
-                raise ValueError("lmax_dosout must be a nonnegative integer")
+            FdmInp2026._validate_lmax_dosout(lmax_dosout)
             keywords.append(f" Lmax_DOSout\n  {lmax_dosout}\n\n")
         end = " End\n\n"
         return content.removesuffix(end) + "".join(keywords) + end
@@ -413,6 +433,72 @@ class FdmInp2026:
     def _set_absorber(self, absorber):
         """複数指定も既存のテンプレートと同じ1行の表記で書く。"""
         self._set_block("Absorber", self._render_absorbers(absorber))
+
+    def _set_z_absorber(self, atomic_numbers: int | Sequence[int]):
+        """有効な原子番号を Z_absorber のデータ行に書く。"""
+        if isinstance(atomic_numbers, int):
+            atomic_numbers = (atomic_numbers,)
+        if not isinstance(atomic_numbers, Sequence) or not atomic_numbers:
+            raise ValueError("Z_absorber requires atomic numbers from 1 to 118")
+        if any(
+            type(number) is not int or not 1 <= number <= 118
+            for number in atomic_numbers
+        ):
+            raise ValueError("Z_absorber requires atomic numbers from 1 to 118")
+
+        self._set_block("Z_absorber", atomic_numbers)
+
+    def _set_numeric_value(self, keyword, value, *, positive=False, nonnegative=False):
+        """有限な数値を検証して既存の1行ブロックに渡す。"""
+        number = float(value)
+        if not isfinite(number):
+            raise ValueError(f"{keyword} requires a finite value")
+        if positive and number <= 0:
+            raise ValueError(f"{keyword} requires a positive value")
+        if nonnegative and number < 0:
+            raise ValueError(f"{keyword} requires a nonnegative value")
+        self._set_block(keyword, number)
+
+    def _set_polarize(self, orientations):
+        """偏光、波数ベクトル、重みを含む複数行の入力を設定する。"""
+        if not orientations:
+            raise ValueError("Polarize requires at least one orientation")
+        rows = []
+        for orientation in orientations:
+            values = tuple(float(value) for value in orientation)
+            if len(values) not in (3, 6, 7) or not all(map(isfinite, values)):
+                raise ValueError("Polarize requires 3, 6, or 7 finite values per row")
+            rows.append(values)
+
+        old_rows = len(self._reader._last_record("polarize"))
+        self._set_block("Polarize", *rows, old_rows=old_rows)
+
+    def _set_density(self, enabled):
+        """既存の Density の追加指定を保持し、必要なときだけ節を変更する。"""
+        if enabled:
+            if "density" not in self.tags:
+                self._set_block("Density")
+        else:
+            old_rows = len(self._reader._last_record("density"))
+            self._remove_block("Density", old_rows=old_rows)
+
+    @staticmethod
+    def _validate_lmax_dosout(maximum):
+        """既存のテンプレート出力と編集 API で同じ有効範囲を使う。"""
+        if type(maximum) is not int or maximum < 0:
+            raise ValueError("lmax_dosout must be a nonnegative integer")
+
+    def _set_lmax_dosout(self, maximum):
+        """検証済みの方位量子数上限を設定する。"""
+        self._validate_lmax_dosout(maximum)
+        self._set_block("Lmax_DOSout", maximum)
+
+    def _set_gamma_hole(self, widths):
+        """単一または二重吸収端の内殻正孔幅を設定する。"""
+        values = tuple(float(width) for width in widths)
+        if len(values) > 2 or any(not isfinite(value) or value < 0 for value in values):
+            raise ValueError("Gamma_hole requires one or two nonnegative finite widths")
+        self._set_block("Gamma_hole", values)
 
     def _set_flag(self, keyword, enabled):
         """値のない FDMNES キーワードを追加または削除する。"""
