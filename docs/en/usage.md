@@ -70,6 +70,21 @@ For variable energy spacing, pass the starting energy to `set_range()`, followed
 
 `run_inputs()` returns a list of `subprocess.CompletedProcess` results in execution order. Each launch uses a one-entry job list. Resolve relative input and resource paths from the calculation directory. The timeout applies to the batch.
 
+### Set an absorbing-atom displacement
+
+Starting with v0.1.12, `FdmInp.set_dpos(dx, dy, dz)` writes the three displacement components in Å to `Dpos`. The displacement is relative to the absorbing atom's position in `Crystal` or `Molecule`. The original structure section and absorber selection are preserved.
+
+```python
+from fdmnes_util.fdm_inp import FdmInp
+
+model = FdmInp("reference.inp", format_year=2026)
+model.set_filout("displaced")
+model.set_dpos(0.0, 0.0, 0.05)
+model.save("displaced.inp")
+```
+
+This example sets the third displacement component to 0.05 Å and assigns a separate output prefix and input filename. If the input is already available as text, `FdmInp.from_text(text)` selects the 2026 format. [FdmInp reference](manual_reference.md)
+
 ### Build and run a calculation from a rutile TiO₂ POSCAR
 
 Run `fdmnes_util install example` in the working directory to copy `make_input.py` and `run_fdmnes.py` into `example/`. Use `--directory` to choose its parent directory. Existing files are overwritten only with `--force`.

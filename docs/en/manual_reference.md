@@ -33,6 +33,7 @@ Use `format_year=2026` for the setters and for `get_range()`, `get_edge()`, `get
 | `set_block(keyword, *rows, old_rows=None)` | Compatible entry point for existing callers. Takes the same arguments as `set_keyword()`. | Updated `FdmInp`. |
 | `remove_block(keyword, *, old_rows=None)` | Keyword to remove. For a variable-length block, provide the previous row count. | Updated `FdmInp`. |
 | `set_radius(radius, *changes)` / `get_radius()` | Radius in Å. Additional pairs give the transition energy in eV and the new radius in Å. | Setter returns the updated input. Getter returns the values in order, or None when absent. |
+| `set_dpos(dx, dy, dz)` | Three finite displacement components in Å relative to the absorbing atom's position in `Crystal` or `Molecule`. Adds or replaces `Dpos` in 2026-format inputs and preserves the structure section and absorber selection. | The same updated `FdmInp`. Raises `ValueError` for other input formats or components that are not finite numbers. |
 | `render_input()` | — | str. The current input text. |
 | `save(filename, *, overwrite=False)` | Destination path. Adds the terminating `End` if it is missing. Set `overwrite=True` to replace an existing file. | Path. Pass it directly to `FdmRun.run()`. |
 | `get_ispin()` | — | int: Two when `Spin` or `Magnetism` is specified, otherwise one. |

@@ -135,6 +135,7 @@ FdmRun().run(input_file)
 | `set_edge(edge)` / `get_edge()` | Set or read the absorption edge, such as K, L₃, or L₂ and L₃ together. |
 | `set_range(emin, step, emax)` / `get_range()` | Set or read the photoelectron energy limits and step in eV relative to the Fermi level. |
 | `set_radius(radius)` | Set the cluster radius in ångströms. |
+| `set_dpos(dx, dy, dz)` | Set the three components of the absorbing atom's displacement in Å through `Dpos` (v0.1.12 or later, 2026 format). The absorbing site and structure section are preserved. |
 | `render_input()` / `save(filename)` | Inspect the current input text or save it to a file. `save()` returns the saved path. |
 | `FdmRun.run(input_file)` | Launch FDMNES with the saved input file. |
 
@@ -144,7 +145,7 @@ Use `set_structure()` to build a `Crystal` or `Molecule` section. Set the calcul
 
 `fdmnes_util install example` copies the input and runner examples into `example/` in the working directory. Supply the POSCAR separately before running them.
 
-The [input example](example/make_input.py) reads a POSCAR beside the script and saves an input for the Ti K edge using `set_z_absorber(22)` and `set_edge("K")`. Uncomment `set_quadrupole()` to include quadrupole contributions. Dedicated methods also cover SCF, finite-difference grid spacing, polarization, density of states, the photon-energy output axis, and broadening. These methods edit 2026-format inputs. [API reference](docs/en/manual_reference.md#fdminp)
+The [input example](example/make_input.py) reads a POSCAR beside the script and saves an input for the Ti K edge using `set_z_absorber(22)` and `set_edge("K")`. Uncomment `set_quadrupole()` to include quadrupole contributions or `set_dpos()` to apply an absorbing-atom displacement. Dedicated methods also cover SCF, finite-difference grid spacing, polarization, density of states, the photon-energy output axis, and broadening. These methods edit 2026-format inputs. [API reference](docs/en/manual_reference.md#fdminp)
 
 The [runner example](example/run_fdmnes.py) rebuilds the `.inp` from the current settings in the input script each time it runs, then passes that file to FDMNES. An existing input with the same name is overwritten. To run a saved input as-is, switch the commented lines in the runner. The usage guide covers the structure file and commands. [Usage guide](docs/en/usage.md)
 

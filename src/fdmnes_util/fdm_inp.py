@@ -16,7 +16,8 @@ class FdmInp:
     `format_year=2026` を選び、`set_structure()` で構造節を、
     `set_absorber()` と `set_edge()` で吸収サイトと吸収端を指定する。
     `set_range()` は計算するエネルギー格子、`set_filout()` は出力の接頭辞を設定する。
-    `set_z_absorber()` は原子番号で吸収元素を選ぶ。専用の設定メソッドで
+    `set_z_absorber()` は原子番号で吸収元素を選び、`set_dpos()` は吸収原子の変位を設定する。
+    専用の設定メソッドで
     四重極寄与、偏光、自己無撞着計算、状態密度、出力軸、幅付けも更新できる。
     設定メソッドは FDMNES 入力を編集して同じインスタンスを返す。
     """
@@ -593,6 +594,26 @@ class FdmInp:
             ValueError: 形式年が2026以外、または半径や切替エネルギーが不正な場合。
         """
         self._editable_reader()._set_radius(radius, *changes)
+        return self
+
+    def set_dpos(self, dx: float, dy: float, dz: float):
+        """2026形式の入力に吸収原子の変位を設定する。
+
+        `Crystal` または `Molecule` に記載した吸収原子の位置を基準とする。
+        `Dpos` を追加または置換し、元の構造節と吸収サイト指定を保持する。
+
+        Args:
+            dx: 変位ベクトルの第1成分（Å）。
+            dy: 変位ベクトルの第2成分（Å）。
+            dz: 変位ベクトルの第3成分（Å）。
+
+        Returns:
+            FdmInp: 更新した同じインスタンス。
+
+        Raises:
+            ValueError: 形式年が2026以外、または成分が有限の数値でない場合。
+        """
+        self._editable_reader()._set_dpos(dx, dy, dz)
         return self
 
     def get_radius(self):
