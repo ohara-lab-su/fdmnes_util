@@ -40,6 +40,7 @@ class FdmInp2026:
     _SINGLE_ROW = {
         "absorber",
         "adimp",
+        "dpos",
         "conv_out",
         "delta_e_conv",
         "ecent",
@@ -608,6 +609,16 @@ class FdmInp2026:
             values.extend((energy, next_radius))
             previous_energy = energy
         return self._set_block("Radius", values)
+
+    def _set_dpos(self, dx, dy, dz):
+        """有限な変位の3成分（Å）で、Dpos ブロックのデータ行を設定する。"""
+        try:
+            values = (float(dx), float(dy), float(dz))
+        except (TypeError, ValueError, OverflowError) as error:
+            raise ValueError("Dpos requires three finite components in Å") from error
+        if any(not isfinite(value) for value in values):
+            raise ValueError("Dpos requires three finite components in Å")
+        self._set_block("Dpos", tuple(f"{value:.10f}" for value in values))
 
     def _render_input(self):
         """入力テキストを返し、必要な場合に終端の End を補う。"""

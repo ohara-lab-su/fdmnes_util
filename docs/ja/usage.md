@@ -70,13 +70,31 @@ FdmRun().run(job, timeout=120)
 
 `run_inputs()` は各起動の終了結果を `subprocess.CompletedProcess` のリストで返します。各起動で一覧に書く入力は1件です。入力と参照データの相対パスは計算フォルダ基準です。タイムアウトは一覧全体に適用されます。
 
+### 吸収原子の変位を設定する
+
+v0.1.12以降の `FdmInp.set_dpos(dx, dy, dz)` は、変位の3成分を Å 単位で `Dpos` に書きます。変位の基準は `Crystal` または `Molecule` に記載した吸収原子の位置です。元の構造節と吸収サイト指定を保持します。
+
+```python
+from fdmnes_util.fdm_inp import FdmInp
+
+model = FdmInp("reference.inp", format_year=2026)
+model.set_filout("displaced")
+model.set_dpos(0.0, 0.0, 0.05)
+model.save("displaced.inp")
+```
+
+この例は第3成分に 0.05 Å の変位を設定し、出力接頭辞と保存先を変位計算用に分けます。入力本文を文字列から開く場合は `FdmInp.from_text(text)` が2026形式を選びます。[FdmInp リファレンス](manual_reference.md)
+
 ### ルチル TiO₂ の POSCAR から作成して実行する
 
-リポジトリの [入力作成例](https://github.com/ohara-lab-su/fdmnes_util/blob/main/example/make_input.py) と [実行例](https://github.com/ohara-lab-su/fdmnes_util/blob/main/example/run_fdmnes.py) を使います。`vasp-util` を導入し、構造ファイル `rutile-TiO2_Meagher-Lager-1979_25C.vasp` を2本のスクリプトと同じディレクトリに置きます。別の POSCAR を使う場合は `make_input.py` の `structure` を変更します。入力だけを作って確認する場合は、リポジトリのルートから次を実行します。
+作業ディレクトリで `fdmnes_util install example` を実行すると、`example/` に `make_input.py` と `run_fdmnes.py` をコピーします。`--directory` で作成先の親ディレクトリを指定でき、既存ファイルは `--force` を指定した場合だけ上書きします。
+
+`vasp-util` を導入し、構造ファイル `rutile-TiO2_Meagher-Lager-1979_25C.vasp` を別途用意して2本と同じディレクトリに置きます。別の POSCAR を使う場合は `make_input.py` の `structure` を変更します。
 
 ```console
+fdmnes_util install example
 cd example
-./make_input.py
+python make_input.py
 ```
 
 `make_input.py` は構造を `FdmInp.from_poscar()` で読み、`set_z_absorber(22)` で Ti を選び、`set_edge("K")` で K 端を指定し、`rutile_TiO2_TiK_R6A.inp` を保存します。半径はスクリプトの `radius` で指定し、保存先に同名の `.inp` があれば現在の設定で上書きします。個別の吸収サイトを使う場合は、元素指定の代わりに `set_absorber()` へ `Crystal` の1始まりの原子行番号を渡します。四重極寄与が必要なら `# inp.set_quadrupole()` のコメントを外します。SCF、偏光、状態密度、幅付けなどの設定例も同じ形式で記載しています。 [FdmInp リファレンス](manual_reference.md)

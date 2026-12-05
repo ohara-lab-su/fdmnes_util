@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""同梱の例 ``scripts/*.py`` を作業フォルダへコピーする。
+"""同梱の解析スクリプトと計算例を作業フォルダへコピーする。
 
 ScriptInstaller が配布先または開発ツリーからサンプルを探す。コマンドの実行時に計算データは読み込まない。
 
@@ -55,12 +55,27 @@ _SCRIPT_SUMMARIES = {
 
 
 class ScriptInstaller:
-    """配布用の Python サンプル ``scripts/*.py`` を作業フォルダへコピーする。"""
+    """解析スクリプトと計算例を作業フォルダへ配置する。"""
 
     @staticmethod
     def _script_sources() -> list[Path]:
         """インストール記録または開発ツリーから配布スクリプトをファイル名順に取得する。"""
-        share_path = ("share", "fdmnes_util", "scripts")
+        return ScriptInstaller._sources("scripts")
+
+    @staticmethod
+    def _sources(resource: str) -> list[Path]:
+        """配布記録または開発ツリーから、指定された分類の Python ファイルを探す。
+
+        Args:
+            resource: 配布元のディレクトリ名。
+
+        Returns:
+            ファイル名順のコピー元。
+
+        Raises:
+            FileNotFoundError: 対象の配布ファイルが見つからない場合。
+        """
+        share_path = ("share", "fdmnes_util", resource)
         try:
             package = distribution("fdmnes-util")
         except PackageNotFoundError:
@@ -80,12 +95,12 @@ class ScriptInstaller:
                 return sorted(recorded, key=lambda path: path.name)
 
         installed = Path(sysconfig.get_path("data")).joinpath(*share_path)
-        checkout = Path(__file__).resolve().parents[2] / "scripts"
+        checkout = Path(__file__).resolve().parents[2] / resource
         for directory in (installed, checkout):
             sources = [path for path in directory.glob("*.py") if path.is_file()]
             if sources:
                 return sorted(sources, key=lambda path: path.name)
-        raise FileNotFoundError("Installed example scripts were not found")
+        raise FileNotFoundError(f"Bundled Python files were not found: {resource}")
 
     @staticmethod
     def list_scripts() -> list[tuple[str, str]]:
@@ -135,16 +150,62 @@ class ScriptInstaller:
             source_files = [source for source in source_files if source.stem == name]
             if not source_files:
                 raise FileNotFoundError(f"Unknown bundled script: {name}")
+        return ScriptInstaller._copy_files(source_files, destination, overwrite)
 
+    @staticmethod
+    def install_examples(
+        directory: Path,
+        overwrite: bool = False,
+    ) -> tuple[list[Path], list[Path]]:
+        """相互に読み込む計算例を指定先の example ディレクトリに配置する。
+
+        Args:
+            directory: example ディレクトリの作成先となる既存ディレクトリ。
+            overwrite: True の場合は既存の計算例を置き換える。
+
+        Returns:
+            コピーしたパスとスキップしたパス。
+
+        Raises:
+            FileNotFoundError: 配布用の計算例が見つからない場合。
+            NotADirectoryError: 指定先または example がディレクトリではない場合。
+        """
+        directory = Path(directory)
+        if not directory.is_dir():
+            raise NotADirectoryError(f"Destination is not a directory: {directory}")
+        source_files = ScriptInstaller._sources("example")
+        destination = directory / "example"
+        if destination.exists() and not destination.is_dir():
+            raise NotADirectoryError(f"Destination is not a directory: {destination}")
+        destination.mkdir(exist_ok=True)
+        return ScriptInstaller._copy_files(source_files, destination, overwrite)
+
+    @staticmethod
+    def _copy_files(
+        sources: list[Path],
+        destination: Path,
+        overwrite: bool,
+    ) -> tuple[list[Path], list[Path]]:
+        """コピーと実行権限の設定を、解析スクリプトと計算例で共用する。
+
+        Args:
+            sources: コピー元ファイル。
+            destination: コピー先の既存ディレクトリ。
+            overwrite: 既存ファイルを置き換えるかどうか。
+
+        Returns:
+            コピーしたパスとスキップしたパス。
+        """
         copied = []
         skipped = []
         linux = platform.system() == "Linux"
 
-        for source in source_files:
+        for source in sources:
             target = destination / source.name
-            if target.exists() and not overwrite:
-                skipped.append(target)
-                continue
+            if target.exists():
+                if not overwrite or target.samefile(source):
+                    skipped.append(target)
+                    continue
 
             shutil.copy2(source, target)
             if linux:
@@ -171,13 +232,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         description="FDMNES Python library example-script installer",
     )
     subcommands = parser.add_subparsers(dest="command", required=True)
-    install_parser = subcommands.add_parser("install", help="Copy or list bundled scripts")
+    install_parser = subcommands.add_parser("install", help="Copy or list bundled files")
     install_parser.add_argument(
         "resource",
         nargs="?",
         default="script",
-        metavar="script|list|NAME",
-        help="Copy all scripts (default), list scripts, or give a name without .py",
+        metavar="script|example|list|NAME",
+        help=(
+            "Copy scripts (default), copy calculation examples, list scripts, "
+            "or give a name without .py"
+        ),
     )
     install_parser.add_argument(
         "action",
@@ -217,15 +281,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print(f"{name:<{name_width}}  {summary}")
         return 0
 
-    name = None
-    if args.resource != "script":
-        name = args.resource
     try:
-        copied, skipped = ScriptInstaller.install_scripts(
-            args.directory,
-            overwrite=args.force,
-            name=name,
-        )
+        if args.resource == "example":
+            copied, skipped = ScriptInstaller.install_examples(
+                args.directory,
+                overwrite=args.force,
+            )
+        else:
+            name = None
+            if args.resource != "script":
+                name = args.resource
+            copied, skipped = ScriptInstaller.install_scripts(
+                args.directory,
+                overwrite=args.force,
+                name=name,
+            )
     except (FileNotFoundError, NotADirectoryError) as error:
         install_parser.error(str(error))
     for path in copied:

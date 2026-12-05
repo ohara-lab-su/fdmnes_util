@@ -8,6 +8,17 @@
 
 The [Japanese changelog](CHANGELOG.ja.md) is the source for this translation.
 
+## v0.1.12 (2026-12-05)
+
+### Added
+
+- Added `FdmInp.set_dpos(dx, dy, dz)` for 2026-format inputs. It writes the three components of the absorbing atom's displacement in Å to `Dpos` and preserves `Absorber` and the `Crystal` or `Molecule` section.
+- Added `fdmnes_util install example` to copy the rutile TiO₂ input and runner examples.
+
+### Documentation
+
+- Updated the Japanese and English README, Pages usage guide, API reference, and troubleshooting guide. Added a commented displacement setting to the rutile TiO₂ input example.
+
 ## v0.1.11 (2026-12-04)
 
 ### Bug fixes

@@ -33,6 +33,7 @@
 | `set_block(keyword, *rows, old_rows=None)` | 既存の呼び出しとの互換用。引数は `set_keyword()` と同じ。 | 更新した `FdmInp`。 |
 | `remove_block(keyword, *, old_rows=None)` | 削除するキーワード。可変長ブロックでは元のデータ行数を指定。 | 更新した `FdmInp`。 |
 | `set_radius(radius, *changes)` / `get_radius()` | 半径（Å）。追加の組は切替エネルギー（eV）と切替後の半径（Å）。 | 設定は更新した入力。取得は入力順のタプル、未指定なら None。 |
+| `set_dpos(dx, dy, dz)` | `Crystal` または `Molecule` にある吸収原子位置を基準とする、変位の有限な3成分（Å）。2026形式で `Dpos` を追加または置換し、構造節と吸収サイト指定を保持。 | 更新した同じ `FdmInp`。2026形式以外、または成分が有限の数値でなければ `ValueError`。 |
 | `render_input()` | — | str。編集中の入力本文。 |
 | `save(filename, *, overwrite=False)` | 保存先。終端の `End` がなければ自動で補う。既存ファイルを置き換える場合は `overwrite=True`。 | Path。そのまま `FdmRun.run()` に渡せる保存先。 |
 | `get_ispin()` | — | int。`Spin` または `Magnetism` があれば 2、なければ 1。 |

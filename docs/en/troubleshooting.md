@@ -3,6 +3,7 @@
 | Symptom | What to check |
 | --- | --- |
 | `fdmnes_util` is unavailable | Activate the virtual environment used for installation. |
+| `FdmInp` has no attribute `set_dpos` | Run `python -m pip show fdmnes-util` with the Python interpreter used to run the script and check the installed version and location. `set_dpos()` was added in v0.1.12. |
 | The input file cannot be found | Check the working directory and `-i`. If `fdmfile.txt` exists, check its first job. |
 | `*_conv.txt` or `*_sd0.txt` is missing | Check `Filout`, the site number, and calculation output settings. The plot scripts do not run FDMNES. |
 | The BAV revision is unverified | If you know the SD column layout, pass `--year 2016` or `--year 2020` explicitly. |
