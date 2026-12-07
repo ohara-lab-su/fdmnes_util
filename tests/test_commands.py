@@ -196,7 +196,10 @@ def test_plotting_cli(tmp_path, monkeypatch):
         return savefig(figure, filename, **kwargs)
 
     monkeypatch.setattr(Figure, "savefig", check_sae_figure)
-    monkeypatch.setattr(plt, "show", lambda: shown.append(plt.gcf()))
+    def record_figure():
+        shown.append(plt.gcf())
+
+    monkeypatch.setattr(plt, "show", record_figure)
     fd_xas.main(["-o", "xas.pdf"])
     assert len(shown) == 1
     shutil.copyfile(F / "Fe_sd0.txt", tmp_path / "Fe_sd1.txt")

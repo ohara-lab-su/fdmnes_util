@@ -47,7 +47,11 @@ def main(argv=None):
     parser.add_argument("--intdos", action="store_true")
     options = parser.parse_args(argv)
 
-    name = options.name or options.input or "read_pdb.inp"
+    name = options.name
+    if not name:
+        name = options.input
+    if not name:
+        name = "read_pdb.inp"
     path = Path(name)
     ispin = 1
     if path.suffix.lower() == ".inp":

@@ -46,7 +46,10 @@ def main(argv=None):
     parser.add_argument("input_path", nargs="?")
     options = parser.parse_args(argv)
 
-    input_file = FdmInp(Fdmfile.select_input(options.input_path or options.input))
+    input_path = options.input_path
+    if not input_path:
+        input_path = options.input
+    input_file = FdmInp(Fdmfile.select_input(input_path))
     filout = input_file.get_filout()
     if not filout:
         raise ValueError("The FDMNES input file has no Filout value")

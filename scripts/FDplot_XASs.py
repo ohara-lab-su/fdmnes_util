@@ -106,9 +106,12 @@ def main(argv=None):
         fermi_position = 0.0
 
     plotter = PlotFdmXas()
+    output = options.output
+    if not output:
+        output = "XAS.pdf"
     return plotter.plot_sites(
         spectra,
-        options.output or "XAS.pdf",
+        output,
         observed=observed,
         xmin=options.emin,
         xmax=options.emax,

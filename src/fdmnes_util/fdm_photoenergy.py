@@ -54,7 +54,8 @@ class FdmPhotoenergy:
 
         output_path = Path(filename)
         # ---> convert to PhotoEnergy (EF0 + E_edge)
-        with output_path.open("w", encoding="utf-8") as convout:
+        convout = output_path.open("w", encoding="utf-8")
+        try:
             print("", file=convout)
             # 畳み込み強度には、同じ畳み込みスペクトルのエネルギー軸を使う。
             for i in range(len(energy_values)):
@@ -62,4 +63,6 @@ class FdmPhotoenergy:
                     f" {energy_values[i]:13.5f}  {intensity_values[i]:14.10f}",
                     file=convout,
                 )
+        finally:
+            convout.close()
         return output_path

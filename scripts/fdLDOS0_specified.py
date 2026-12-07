@@ -37,7 +37,10 @@ def main(argv=None):
     parser.add_argument("--formats", nargs="+", default=("eps", "pdf", "png"))
     options = parser.parse_args(argv)
 
-    input_path = Path(options.input or "Pd6/read_pdb.inp")
+    input_name = options.input
+    if not input_name:
+        input_name = "Pd6/read_pdb.inp"
+    input_path = Path(input_name)
     inp = FdmInp(input_path)
     filout = options.filout
     if filout is None:

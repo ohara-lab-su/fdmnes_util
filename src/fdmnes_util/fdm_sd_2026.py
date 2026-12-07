@@ -77,7 +77,9 @@ class FdmSd2026:
             if self._complex and level != 0:
                 names.update(f"({level},{m})" for m in range(-level, level + 1))
         if not self._complex:
-            names.update(name for name, (l, _) in self.ORBITALS.items() if l <= lmax)
+            for name, (level, _) in self.ORBITALS.items():
+                if level <= lmax:
+                    names.add(name)
             if lmax == 3:
                 if self._tesseral:
                     names.update(self._TESSERAL_F)
@@ -87,7 +89,11 @@ class FdmSd2026:
             names.remove("s")
             names.add("(0,0)")
         if ispin == 2:
-            names = {f"{name}_{spin}" for name in names for spin in ("up", "dn")}
+            spin_columns = set()
+            for name in names:
+                spin_columns.add(f"{name}_up")
+                spin_columns.add(f"{name}_dn")
+            names = spin_columns
         names.update(("Energy", "total", "Int(total)"))
         return names
 

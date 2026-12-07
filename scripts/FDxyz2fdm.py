@@ -25,7 +25,9 @@ def main() -> None:
     parser.add_argument("--output", type=Path, help="Output .fdmnes file")
     args = parser.parse_args()
 
-    input_path = args.input or args.input_option
+    input_path = args.input
+    if not input_path:
+        input_path = args.input_option
     if input_path is None:
         parser.error("Specify a standard XYZ file")
     xyz = Xyz(input_path)

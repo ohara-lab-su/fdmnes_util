@@ -26,7 +26,10 @@ def main() -> int:
     parser.add_argument("-o", "--output", default=None)
     args = parser.parse_args()
 
-    input_path = Path(args.name or args.input)
+    input_name = args.name
+    if not input_name:
+        input_name = args.input
+    input_path = Path(input_name)
     if not input_path.is_file():
         alternative_path = Path(str(input_path) + ".vasp")
         if alternative_path.is_file():

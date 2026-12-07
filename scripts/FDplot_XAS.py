@@ -179,20 +179,36 @@ class XasPlotSample:
         ):
             input_file = FdmInp(Fdmfile.select_input(options.input_file))
 
-        filout = options.filout or options.prefix
+        filout = options.filout
+        if not filout:
+            filout = options.prefix
         if filout is None and input_file is not None:
             calculation = input_file.get_calculation()
-            filout = calculation.removesuffix(".txt") or input_file.get_filout()
+            filout = calculation.removesuffix(".txt")
+            if not filout:
+                filout = input_file.get_filout()
         if not filout and not options.name:
             parser.error("Specify a Filout prefix or an input containing Filout")
-        sites = options.absorber or []
+        sites = options.absorber
+        if not sites:
+            sites = []
         if any(site < 1 for site in sites) or len(set(sites)) != len(sites):
             parser.error("Select distinct positive absorbing-site indices")
 
-        raw_name = options.name or options.txt or filout
-        conv_name = options.name or options.conv or filout
+        raw_name = options.name
+        if not raw_name:
+            raw_name = options.txt
+        if not raw_name:
+            raw_name = filout
+        conv_name = options.name
+        if not conv_name:
+            conv_name = options.conv
+        if not conv_name:
+            conv_name = filout
         if input_file is not None and not (options.name or options.conv):
-            conv_name = input_file.get_conv_out() or conv_name
+            convolution_output = input_file.get_conv_out()
+            if convolution_output:
+                conv_name = convolution_output
         correct_energy = input_file is not None and not options.nonsubtract
         show_raw = options.xas or not options.broad
         show_convolved = not options.xas and (options.broad or input_file is not None)
@@ -253,9 +269,10 @@ class XasPlotSample:
         if options.short_o:
             # Older examples used -o for an explicit image filename.
             if Path(options.short_o).suffix.lower() in (".pdf", ".png", ".eps"):
-                output = output or options.short_o
-            else:
-                observed_path = observed_path or options.short_o
+                if not output:
+                    output = options.short_o
+            elif not observed_path:
+                observed_path = options.short_o
         observed = None
         if observed_path:
             path = Path(observed_path)
@@ -377,7 +394,11 @@ class XasPlotSample:
         Returns:
             list[tuple]: LDOS 曲線ごとのエネルギー格子、密度配列、ラベル。
         """
-        prefix = options.name or options.sd or filout
+        prefix = options.name
+        if not prefix:
+            prefix = options.sd
+        if not prefix:
+            prefix = filout
         ispin = input_file.get_ispin()
         if options.spin or options.dn:
             ispin = 2

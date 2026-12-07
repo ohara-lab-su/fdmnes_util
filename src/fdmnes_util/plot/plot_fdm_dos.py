@@ -531,7 +531,8 @@ class PlotFdmDos(_PlotFigure):
             left = energy.min()
         if right is None:
             right = energy.max()
-        orbital_max = orbital_max or {}
+        if not orbital_max:
+            orbital_max = {}
         gap, width, height = (0.015, 0.72, 0.75)
         if projected:
             gap, width, height = (0.016, 0.75, 0.81)

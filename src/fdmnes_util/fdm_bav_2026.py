@@ -115,9 +115,11 @@ class FdmBav2026:
 
     def get_scf_toten(self):
         """記録されている SCF 全エネルギーを順に返す。"""
-        if self._scf_history:
-            return [energy for _, energy in self._scf_history if energy is not None]
-        return []
+        energies = []
+        for _, energy in self._scf_history:
+            if energy is not None:
+                energies.append(energy)
+        return energies
 
     def _get_scf_history(self) -> list[tuple[int, float | None]]:
         """サイクル番号と全エネルギー（eV）の組を返す。未記録の値は None。"""

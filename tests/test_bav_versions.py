@@ -34,11 +34,10 @@ def test_bav_readers_define_version_local_parsers(reader):
         method = vars(reader)[name]
         assert method.__qualname__ == f"{reader.__name__}.{name}"
         assert signature(vars(FdmBav)[name], eval_str=True) == signature(method)
-    public = {
-        name
-        for name in vars(reader)
-        if name.startswith("get_") or name == "is_self_consistent"
-    }
+    public = set()
+    for name in vars(reader):
+        if name.startswith("get_") or name == "is_self_consistent":
+            public.add(name)
     assert public == set(methods)
 
 

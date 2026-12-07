@@ -8,6 +8,14 @@
 
 The [Japanese changelog](CHANGELOG.ja.md) is the source for this translation.
 
+## v0.1.13 (2026-12-07)
+
+### Changed
+
+- `FdmInp.set_green()` now takes no arguments. Call it to select multiple scattering. For a new input using the standard finite difference method, omit the call. When editing a saved input, use `remove_block("Green")` to remove the keyword.
+- The bundled rutile TiO₂ input example defaults to the standard finite difference method and includes a commented `set_green()` call for selecting multiple scattering.
+- Refactored file I/O, execution logging, command-line option resolution, and data selection for analysis and plotting.
+
 ## v0.1.12 (2026-12-05)
 
 ### Added

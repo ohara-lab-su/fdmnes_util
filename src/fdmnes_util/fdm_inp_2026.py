@@ -96,10 +96,13 @@ class FdmInp2026:
         text = ""
         if filename is not None:
             self.path = Path(filename)
-            with self.path.open(
+            stream = self.path.open(
                 encoding="utf-8", errors="replace", newline=""
-            ) as stream:
+            )
+            try:
                 text = stream.read()
+            finally:
+                stream.close()
 
         # ファイルを読み直さず、既存の取得メソッドに編集中の行と索引を渡す。
         self._reader = object.__new__(FdmInp2016)
@@ -523,7 +526,10 @@ class FdmInp2026:
             raise ValueError("End is managed by the input document")
 
         rendered = []
-        for row in rows or ():
+        values_to_render = rows
+        if not values_to_render:
+            values_to_render = ()
+        for row in values_to_render:
             if isinstance(row, Iterable) and not isinstance(row, str):
                 value = " ".join(str(token) for token in row)
             else:
@@ -633,6 +639,9 @@ class FdmInp2026:
         mode = "x"
         if overwrite:
             mode = "w"
-        with path.open(mode, encoding="utf-8", newline="") as stream:
+        stream = path.open(mode, encoding="utf-8", newline="")
+        try:
             stream.write(self._render_input())
+        finally:
+            stream.close()
         return path

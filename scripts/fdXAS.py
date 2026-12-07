@@ -46,15 +46,16 @@ def main(argv=None):
     options = parser.parse_args(argv)
 
     suffix = "_conv.txt"
-    name = options.name or options.input
+    name = options.name
+    if not name:
+        name = options.input
     if name is None:
         path = Path("POSCAR_conv.txt")
         if not path.is_file():
-            candidates = [
-                candidate
-                for candidate in Path.cwd().glob(f"*{suffix}")
-                if candidate.is_file()
-            ]
+            candidates = []
+            for candidate in Path.cwd().glob(f"*{suffix}"):
+                if candidate.is_file():
+                    candidates.append(candidate)
             if len(candidates) != 1:
                 parser.error(
                     "Specify the input when no unique convolution file exists",

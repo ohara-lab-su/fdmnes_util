@@ -199,9 +199,8 @@ def test_named_input_settings_round_trip(tmp_path):
     assert parsed.get_convolution()
     assert parsed.get_spgroup() == "Fd-3m:1"
 
-    parsed.set_green(False)
     parsed.set_convolution(False)
-    assert not parsed.get_green()
+    assert parsed.get_green()
     assert not parsed.get_convolution()
 
 

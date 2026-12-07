@@ -57,7 +57,8 @@ class SiteConvolutionJobPreparer:
             calculation_name = relpath(spectrum, output_directory)
             convolution_name = str(Path(calculation_name).with_suffix("")) + "_conv.txt"
             input_path = output_directory / input_name
-            with input_path.open("w", encoding="utf-8") as convinp:
+            convinp = input_path.open("w", encoding="utf-8")
+            try:
                 print("", file=convinp)
                 print(" Filout", file=convinp)
                 print("   " + job_prefix, file=convinp)
@@ -71,6 +72,8 @@ class SiteConvolutionJobPreparer:
                 print(" Convolution", file=convinp)
                 print("", file=convinp)
                 print("END", file=convinp)
+            finally:
+                convinp.close()
             input_names.append(input_name)
 
         job_list_path = output_directory / "fdmfile.txt"

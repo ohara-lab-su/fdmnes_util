@@ -131,16 +131,19 @@ class FdmRun:
     def _launch(self, cwd, timeout):
         """FDMNES を起動し、標準出力を画面と実行ログに流す。"""
         command = [str(self.executable)]
-        with NamedTemporaryFile(
+        log = NamedTemporaryFile(
             mode="wb",
             dir=cwd,
             prefix="fdmnes-",
             suffix=".log",
             delete=False,
-        ) as log:
-            with subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE) as process:
+        )
+        try:
+            process = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE)
+            try:
                 # 標準出力を読み続けながら、起動側でタイムアウトを扱う。
-                with ThreadPoolExecutor(max_workers=1) as executor:
+                executor = ThreadPoolExecutor(max_workers=1)
+                try:
                     output = executor.submit(
                         self._launch_copy_stdout,
                         process.stdout,
@@ -153,6 +156,13 @@ class FdmRun:
                         process.wait()
                         raise
                     output.result()
+                finally:
+                    executor.shutdown()
+            finally:
+                process.stdout.close()
+                process.wait()
+        finally:
+            log.close()
         if returncode != 0:
             raise RuntimeError(f"FDMNES exited with {returncode}: {log.name}")
         return subprocess.CompletedProcess(command, returncode)
@@ -162,7 +172,7 @@ class FdmRun:
         """本体が出した行をそのままログに書き、標準出力にも送る。"""
         screen = sys.stdout
         buffer = getattr(screen, "buffer", None)
-        with source:
+        try:
             for line in source:
                 log.write(line)
                 log.flush()
@@ -172,3 +182,5 @@ class FdmRun:
                 else:
                     buffer.write(line)
                     buffer.flush()
+        finally:
+            source.close()

@@ -71,9 +71,12 @@ class FdmConv2016:
         """
         self.path = Path(filename)
 
-        with self.path.open(encoding="utf-8", errors="replace") as file:
+        file = self.path.open(encoding="utf-8", errors="replace")
+        try:
             self.header = file.readline().strip()
             self.values = np.loadtxt(file, ndmin=2)
+        finally:
+            file.close()
 
         if self.values.shape[1] < 2:
             raise ValueError("FDMNES convolution output requires an XAS column")
@@ -104,6 +107,9 @@ class FdmConv2016:
             filename: 対象ファイルのパス。
             spectrum: ファイルのエネルギー基準でのエネルギーと強度の配列。
         """
-        with Path(filename).open("w", encoding="utf-8") as stream:
+        stream = Path(filename).open("w", encoding="utf-8")
+        try:
             stream.write("\n")
             np.savetxt(stream, np.column_stack(spectrum), fmt="  %14.8f %14.8f")
+        finally:
+            stream.close()

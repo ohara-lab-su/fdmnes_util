@@ -68,10 +68,13 @@ def main(argv=None):
     plotter = PlotFdmDos()
     if options.all_formats or options.output is None:
         # The suffix is replaced by each requested image format.
+        output = options.output
+        if not output:
+            output = "LDOSmulti.pdf"
         return plotter.save_multiple_formats(
             readers,
             labels,
-            options.output or "LDOSmulti.pdf",
+            output,
             edge_energy=spectrum.get_eedge(),
             fermi_energy=spectrum.get_efermi(),
             orbital=options.orbital,

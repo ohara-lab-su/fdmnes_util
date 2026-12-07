@@ -15,11 +15,11 @@ from fdmnes_util.fdm_sd_2026 import FdmSd2026
 
 def test_sd_reader_public_methods_have_the_same_signatures(tmp_path):
     def interface(reader):
-        return {
-            name: signature(method)
-            for name, method in getmembers(reader, isroutine)
-            if name.startswith("get_")
-        }
+        methods = {}
+        for name, method in getmembers(reader, isroutine):
+            if name.startswith("get_"):
+                methods[name] = signature(method)
+        return methods
 
     assert interface(FdmSd2016) == interface(FdmSd2020) == interface(FdmSd2026)
     assert FdmSd2026.__bases__ == (object,)
@@ -33,9 +33,13 @@ def test_sd_reader_public_methods_have_the_same_signatures(tmp_path):
 
 def test_2016_dispatch_preserves_spin_and_weight():
     """2016形式固有の引数を2016年リーダーに渡すことを検証する。"""
-    with patch("fdmnes_util.fdm_sd.FdmSd2016") as reader_class:
+    reader_patch = patch("fdmnes_util.fdm_sd.FdmSd2016")
+    reader_class = reader_patch.start()
+    try:
         selector = FdmSd("example_sd0.txt", format_year=2016, ispin=2, weight=3)
         result = selector.select_reader()
+    finally:
+        reader_patch.stop()
 
     reader_class.assert_called_once_with(
         selector.path,
@@ -47,9 +51,13 @@ def test_2016_dispatch_preserves_spin_and_weight():
 
 def test_2020_dispatch_uses_2020_parser():
     """不要なスピン引数を渡さずに2020年リーダーを使うことを検証する。"""
-    with patch("fdmnes_util.fdm_sd.FdmSd2020") as reader_class:
+    reader_patch = patch("fdmnes_util.fdm_sd.FdmSd2020")
+    reader_class = reader_patch.start()
+    try:
         selector = FdmSd("example_sd0.txt", format_year=2020, weight=2)
         result = selector.select_reader()
+    finally:
+        reader_patch.stop()
 
     reader_class.assert_called_once_with(selector.path, weight=2)
     assert result is reader_class.return_value

@@ -81,7 +81,8 @@ class AthenaNor:
         self.e0 = None
         e0_field = re.compile(r"\bE0\s*=\s*([-+]?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)")
 
-        with self.path.open(encoding="utf-8", errors="replace") as stream:
+        stream = self.path.open(encoding="utf-8", errors="replace")
+        try:
             for line in stream:
                 stripped = line.strip()
                 if not stripped:
@@ -103,6 +104,8 @@ class AthenaNor:
                 # normalized absorption. Athena may append other quantities.
                 energies.append(float(values[0]))
                 normalized.append(float(values[1]))
+        finally:
+            stream.close()
 
         self.energy = np.asarray(energies, dtype=float)
         self.normalized = np.asarray(normalized, dtype=float)
