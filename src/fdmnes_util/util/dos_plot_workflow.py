@@ -102,23 +102,33 @@ class DosPlotWorkflow:
         Raises:
             ValueError: 指定されたスピンまたはファイル形式に対応できない場合。
         """
-        input_path = options.source or options.input_file
+        input_path = options.source
+        if not input_path:
+            input_path = options.input_file
         if (
             options.source
             and options.input_file is None
             and self._is_sd_table(options.source)
         ):
             reader = FdmSd(options.source, format_year=options.year).select_reader()
-            output = options.output or f"{self._kind}.pdf"
+            output = options.output
+            if not output:
+                output = f"{self._kind}.pdf"
             return plotter.plot(reader, output, integrated=options.intdos)
 
         input_file = FdmInp(Fdmfile.select_input(input_path))
-        prefix = options.filout or input_file.get_filout()
+        prefix = options.filout
+        if not prefix:
+            prefix = input_file.get_filout()
         atom = options.atom
         if atom is None:
             atom = int(input_file.get_nonexc())
         sd_suffix = f"_sd{atom}.txt"
-        sd_name = options.name or options.sd or prefix
+        sd_name = options.name
+        if not sd_name:
+            sd_name = options.sd
+        if not sd_name:
+            sd_name = prefix
         if not sd_name.endswith(".txt"):
             sd_name += sd_suffix
         ispin = input_file.get_ispin()
@@ -172,7 +182,11 @@ class DosPlotWorkflow:
         else:
             groups.extend((orbital,) for orbital in orbitals)
 
-        raw_name = options.name or options.txt or prefix
+        raw_name = options.name
+        if not raw_name:
+            raw_name = options.txt
+        if not raw_name:
+            raw_name = prefix
         raw = FdmTxt(raw_name.removesuffix(".txt") + ".txt")
         shift, fermi_position = AnalyzeFdmAverage().energy_reference(
             input_file, raw, options.fermi
@@ -186,7 +200,11 @@ class DosPlotWorkflow:
 
         xas = []
         if options.xas or options.broad:
-            conv_name = options.name or options.conv or prefix
+            conv_name = options.name
+            if not conv_name:
+                conv_name = options.conv
+            if not conv_name:
+                conv_name = prefix
             conv_name = conv_name.removesuffix("_conv.txt") + "_conv.txt"
             conv = FdmConv(conv_name)
             conv_weight = options.weight
@@ -227,6 +245,10 @@ class DosPlotWorkflow:
             if maximum is not None:
                 orbital_max[orbital] = maximum
 
+        label = options.label
+        if not label:
+            label = str(atom)
+
         # SAE PDOS parses --intdos but draws component projections only. The
         # 2020 format has group integrals, with no per-component integral columns.
         return plotter.plot_composite(
@@ -245,7 +267,7 @@ class DosPlotWorkflow:
             density_max=options.dmax,
             orbital_max=orbital_max,
             xas_max=options.ymax,
-            label=options.label or str(atom),
+            label=label,
             extra_formats=options.pdf,
             show=not options.nw,
             shade_occupied=self._shade_occupied,
@@ -283,6 +305,11 @@ class DosPlotWorkflow:
         Returns:
             bool: 先頭行が SD のエネルギー見出しなら True。
         """
-        with Path(filename).open(encoding="utf-8", errors="replace") as stream:
+        stream = Path(filename).open(encoding="utf-8", errors="replace")
+        try:
             header = stream.readline().lower().split()
-        return bool(header and header[0] in ("e", "energy"))
+        finally:
+            stream.close()
+        if not header:
+            return False
+        return header[0] in ("e", "energy")

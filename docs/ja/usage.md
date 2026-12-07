@@ -70,6 +70,10 @@ FdmRun().run(job, timeout=120)
 
 `run_inputs()` は各起動の終了結果を `subprocess.CompletedProcess` のリストで返します。各起動で一覧に書く入力は1件です。入力と参照データの相対パスは計算フォルダ基準です。タイムアウトは一覧全体に適用されます。
 
+### 計算法を選ぶ
+
+新規入力では通常の有限差分法が既定です。マフィンティンポテンシャルによる多重散乱法を使う場合は、引数なしの `set_green()` で `Green` を追加します。上の例はこの方法を選んでいます。保存済み入力から `Green` を除いて編集する場合は `remove_block("Green")` を使います。
+
 ### 吸収原子の変位を設定する
 
 v0.1.12以降の `FdmInp.set_dpos(dx, dy, dz)` は、変位の3成分を Å 単位で `Dpos` に書きます。変位の基準は `Crystal` または `Molecule` に記載した吸収原子の位置です。元の構造節と吸収サイト指定を保持します。
@@ -97,7 +101,7 @@ cd example
 python make_input.py
 ```
 
-`make_input.py` は構造を `FdmInp.from_poscar()` で読み、`set_z_absorber(22)` で Ti を選び、`set_edge("K")` で K 端を指定し、`rutile_TiO2_TiK_R6A.inp` を保存します。半径はスクリプトの `radius` で指定し、保存先に同名の `.inp` があれば現在の設定で上書きします。個別の吸収サイトを使う場合は、元素指定の代わりに `set_absorber()` へ `Crystal` の1始まりの原子行番号を渡します。四重極寄与が必要なら `# inp.set_quadrupole()` のコメントを外します。SCF、偏光、状態密度、幅付けなどの設定例も同じ形式で記載しています。 [FdmInp リファレンス](manual_reference.md)
+`make_input.py` は構造を `FdmInp.from_poscar()` で読み、`set_z_absorber(22)` で Ti を選び、`set_edge("K")` で K 端を指定し、`rutile_TiO2_TiK_R6A.inp` を保存します。半径はスクリプトの `radius` で指定し、保存先に同名の `.inp` があれば現在の設定で上書きします。個別の吸収サイトを使う場合は、元素指定の代わりに `set_absorber()` へ `Crystal` の1始まりの原子行番号を渡します。この同梱例の既定は通常の有限差分法です。多重散乱法を使う場合は `# inp.set_green()` のコメントを外します。四重極寄与が必要なら `# inp.set_quadrupole()` のコメントを外します。SCF、偏光、状態密度、幅付けなどの設定例も同じ形式で記載しています。 [FdmInp リファレンス](manual_reference.md)
 
 FDMNES 本体を `fdmnes` として PATH に置くか、`run_fdmnes.py` の `executable` に実行ファイルのパスを指定します。計算を起動するには `example/` で次を実行します。
 

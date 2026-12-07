@@ -119,9 +119,12 @@ class Fdmfile:
         output_path = Path(filename)
         ncal = len(input_names)
         # FDmakeCconvAllsite.py の fdmfile.txt 出力。
-        with output_path.open("w", encoding="utf-8") as fdmlist:
+        fdmlist = output_path.open("w", encoding="utf-8")
+        try:
             print("", file=fdmlist)
             print(" " + str(ncal), file=fdmlist)
             for input_name in input_names:
                 print(input_name, file=fdmlist)
+        finally:
+            fdmlist.close()
         return output_path

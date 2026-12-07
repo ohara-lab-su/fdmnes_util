@@ -13,11 +13,10 @@ def main(argv=None):
     parser.add_argument("--nw", action="store_true")
     options = parser.parse_args(argv)
     reader = FdmBav(options.input)
-    recorded = [
-        (cycle, energy)
-        for cycle, energy in reader.get_scf_history()
-        if energy is not None
-    ]
+    recorded = []
+    for cycle, energy in reader.get_scf_history():
+        if energy is not None:
+            recorded.append((cycle, energy))
     if not recorded:
         parser.error("No cycle-resolved SCF total energies found")
 

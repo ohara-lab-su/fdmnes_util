@@ -142,8 +142,11 @@ class FdmSd:
         year = self.format_year
         if year is None:
             # FDMNES 本体の改訂年と SD の列形式は一致するとは限らない。
-            with self.path.open(encoding="utf-8", errors="replace") as stream:
+            stream = self.path.open(encoding="utf-8", errors="replace")
+            try:
                 columns = stream.readline().split()
+            finally:
+                stream.close()
             old_total = {"Int_t", "Int_t(u)", "Int_t(d)"}.intersection(columns)
             if (
                 "Energy" in columns

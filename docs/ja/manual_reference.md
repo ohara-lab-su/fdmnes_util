@@ -27,7 +27,7 @@
 | `set_edge(edge)` / `get_edge()` | 吸収端のラベル。例は `K`、`L3`、`L23`。 | 設定は更新した入力。取得は吸収端、未指定なら `K`。 |
 | `set_absorber(absorber)` / `get_absorber()` / `get_absorbers()` | 構造節の1始まりの原子行番号、または番号の並び。 | 設定は更新した入力。取得は先頭の番号、または全番号のリスト。 |
 | `set_filout(prefix)` / `get_filout()` | 出力ファイルの接頭辞。相対パスは実行時の作業ディレクトリを基準とする。 | 設定は更新した入力。取得は指定された接頭辞、未指定なら空文字列。 |
-| `set_green(enabled=True)` / `get_green()` | マフィンティンポテンシャルによる多重散乱法。 | 設定は更新した入力。取得は指定の有無。 |
+| `set_green()` / `get_green()` | `Green` を指定してマフィンティンポテンシャルによる多重散乱法を選ぶ。 | 設定は更新した入力。取得は `Green` の有無。 |
 | `set_convolution(enabled=True)` / `get_convolution()` | アークタンジェントモデルによるスペクトルの幅付け。 | 設定は更新した入力。取得は指定の有無。 |
 | `set_spgroup(space_group)` / `get_spgroup()` | 非等価原子行を展開する空間群の完全な記号または番号。 | 設定は更新した入力。取得は入力表記、未指定なら空文字列。 |
 | `set_block(keyword, *rows, old_rows=None)` | 既存の呼び出しとの互換用。引数は `set_keyword()` と同じ。 | 更新した `FdmInp`。 |

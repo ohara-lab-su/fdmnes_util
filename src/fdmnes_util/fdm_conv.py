@@ -15,9 +15,12 @@ class FdmConv:
         self.path = Path(filename)
         if format_year is None:
             format_year = 2016
-            with self.path.open(encoding="utf-8", errors="replace") as stream:
+            stream = self.path.open(encoding="utf-8", errors="replace")
+            try:
                 if stream.readline().strip() == FdmConv2026.REVISION_HEADER:
                     format_year = 2026
+            finally:
+                stream.close()
         if format_year == 2016:
             self._reader = FdmConv2016(self.path)
         elif format_year == 2026:

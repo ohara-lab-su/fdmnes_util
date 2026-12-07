@@ -16,7 +16,8 @@ class FdmConv2026:
     def __init__(self, filename):
         """コメント形式の改訂行と畳み込み条件を読み、その後の数値列を取得する。"""
         self.path = Path(filename)
-        with self.path.open(encoding="utf-8", errors="replace") as stream:
+        stream = self.path.open(encoding="utf-8", errors="replace")
+        try:
             self.preamble = []
             self.parameters = {}
             self.shifts = ()
@@ -34,6 +35,8 @@ class FdmConv2026:
                 line = stream.readline().strip()
             self.header = line
             self.values = np.loadtxt(stream, ndmin=2)
+        finally:
+            stream.close()
 
         if len(self.values) == 0 or self.values.shape[1] < 2:
             raise ValueError("FDMNES convolution output requires an XAS column")

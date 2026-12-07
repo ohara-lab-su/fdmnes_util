@@ -135,6 +135,7 @@ FdmRun().run(input_file)
 | `set_edge(edge)` / `get_edge()` | Set or read the absorption edge, such as K, L₃, or L₂ and L₃ together. |
 | `set_range(emin, step, emax)` / `get_range()` | Set or read the photoelectron energy limits and step in eV relative to the Fermi level. |
 | `set_radius(radius)` | Set the cluster radius in ångströms. |
+| `set_green()` / `get_green()` | Call the setter without arguments to add `Green` and select multiple scattering. The getter reports whether `Green` is present. Omit the call in a new input to use the standard finite difference method. |
 | `set_dpos(dx, dy, dz)` | Set the three components of the absorbing atom's displacement in Å through `Dpos` (v0.1.12 or later, 2026 format). The absorbing site and structure section are preserved. |
 | `render_input()` / `save(filename)` | Inspect the current input text or save it to a file. `save()` returns the saved path. |
 | `FdmRun.run(input_file)` | Launch FDMNES with the saved input file. |
@@ -145,7 +146,7 @@ Use `set_structure()` to build a `Crystal` or `Molecule` section. Set the calcul
 
 `fdmnes_util install example` copies the input and runner examples into `example/` in the working directory. Supply the POSCAR separately before running them.
 
-The [input example](example/make_input.py) reads a POSCAR beside the script and saves an input for the Ti K edge using `set_z_absorber(22)` and `set_edge("K")`. Uncomment `set_quadrupole()` to include quadrupole contributions or `set_dpos()` to apply an absorbing-atom displacement. Dedicated methods also cover SCF, finite-difference grid spacing, polarization, density of states, the photon-energy output axis, and broadening. These methods edit 2026-format inputs. [API reference](docs/en/manual_reference.md#fdminp)
+The [input example](example/make_input.py) reads a POSCAR beside the script and saves an input for the Ti K edge using `set_z_absorber(22)` and `set_edge("K")`. The example defaults to the standard finite difference method. Uncomment `set_green()` to select multiple scattering. Uncomment `set_quadrupole()` to include quadrupole contributions or `set_dpos()` to apply an absorbing-atom displacement. Dedicated methods also cover SCF, finite-difference grid spacing, polarization, density of states, the photon-energy output axis, and broadening. These methods edit 2026-format inputs. [API reference](docs/en/manual_reference.md#fdminp)
 
 The [runner example](example/run_fdmnes.py) rebuilds the `.inp` from the current settings in the input script each time it runs, then passes that file to FDMNES. An existing input with the same name is overwritten. To run a saved input as-is, switch the commented lines in the runner. The usage guide covers the structure file and commands. [Usage guide](docs/en/usage.md)
 
@@ -241,9 +242,6 @@ Not all functions of the 28 scripts have been reproduced yet. Progress and comma
 
 - [SAE (Structural Analysis Environment)](https://github.com/ohara-lab-su/sae)
 
-## Coding conventions
-
-Python modules include shebangs and docstrings. Class and public-method documentation follows Google style. Readability takes precedence over one-line expressions and compressed control flow.
 ## Plotting package
 
 Plotting classes live in `fdmnes_util.plot`, separately from command-line entry points. `FDplot_XAS_LDOS` produces a stacked XAS and site-resolved LDOS figure. Select the verified SD layout explicitly with `--year 2016` or `--year 2020`.

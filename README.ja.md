@@ -140,6 +140,7 @@ FdmRun().run(input_file)
 | `set_edge(edge)` / `get_edge()` | K、L₃、L₂・L₃ などの吸収端を指定・取得します。 |
 | `set_range(emin, step, emax)` / `get_range()` | フェルミ準位を基準とする光電子エネルギーの範囲と刻み幅を eV 単位で設定・取得します。 |
 | `set_radius(radius)` | 計算に使うクラスタ半径を Å 単位で設定します。 |
+| `set_green()` / `get_green()` | 引数なしで `Green` を追加して多重散乱法を選びます。取得側は `Green` の有無を返します。新規入力では呼び出しを省くと通常の有限差分法になります。 |
 | `set_dpos(dx, dy, dz)` | 吸収原子の変位の3成分（Å）を `Dpos` に設定します（v0.1.12以降、2026形式）。吸収サイトと構造節は保持します。 |
 | `render_input()` / `save(filename)` | 現在の入力本文を確認するか、ファイルに保存します。`save()` は保存先のパスを返します。 |
 | `FdmRun.run(input_file)` | 保存済みの入力ファイルを指定して FDMNES を起動します。 |
@@ -150,7 +151,7 @@ FdmRun().run(input_file)
 
 `fdmnes_util install example` は、入力作成・実行の2本を作業ディレクトリの `example/` にコピーします。実行に必要な POSCAR は別途用意します。
 
-[入力作成例](example/make_input.py) は同じディレクトリの POSCAR を読み、`set_z_absorber(22)` と `set_edge("K")` で Ti K 端の入力を保存します。四重極寄与は `set_quadrupole()`、吸収原子の変位は `set_dpos()` のコメントを外して設定します。SCF、有限差分法の格子間隔、偏光、状態密度、光子エネルギー軸、幅付けも専用メソッドで指定できます。いずれも2026形式の入力編集に対応します。 [API リファレンス](docs/ja/manual_reference.md#fdminp)
+[入力作成例](example/make_input.py) は同じディレクトリの POSCAR を読み、`set_z_absorber(22)` と `set_edge("K")` で Ti K 端の入力を保存します。既定は通常の有限差分法です。多重散乱法に切り替えるには `set_green()` のコメントを外します。四重極寄与は `set_quadrupole()`、吸収原子の変位は `set_dpos()` のコメントを外して設定します。SCF、有限差分法の格子間隔、偏光、状態密度、光子エネルギー軸、幅付けも専用メソッドで指定できます。いずれも2026形式の入力編集に対応します。 [API リファレンス](docs/ja/manual_reference.md#fdminp)
 
 [実行例](example/run_fdmnes.py) は、実行のたびに作成側の現在の設定で `.inp` を作り直し、そのファイルを FDMNES に渡します。同名の入力は上書きされます。保存済みの入力をそのまま実行する場合は、実行スクリプト内のコメントで切り替えます。構造ファイルの用意と実行手順は利用ガイドを参照してください。 [利用ガイド](docs/ja/usage.md)
 
@@ -246,10 +247,6 @@ SAE では、計算コードの接頭辞と操作名を組み合わせてツー�
 ## 関連資料
 
 - [SAE（Structural Analysis Environment）](https://github.com/ohara-lab-su/sae)
-
-## コードの記述規則
-
-Pythonファイルにはシバン行とdocstringを記載し、クラスや公開メソッドの説明にはGoogleスタイルを使用します。条件分岐や処理の途中経過を省略せず、人が読んで処理を追える書き方を優先します。
 
 ## プロットクラスの配置
 

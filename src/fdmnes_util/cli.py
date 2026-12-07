@@ -13,6 +13,7 @@ import shutil
 import stat
 import sysconfig
 from importlib.metadata import PackageNotFoundError, distribution
+from operator import attrgetter
 from pathlib import Path
 from typing import Optional, Sequence
 
@@ -92,14 +93,17 @@ class ScriptInstaller:
                     if path.is_file():
                         recorded.append(path)
             if recorded:
-                return sorted(recorded, key=lambda path: path.name)
+                return sorted(recorded, key=attrgetter("name"))
 
         installed = Path(sysconfig.get_path("data")).joinpath(*share_path)
         checkout = Path(__file__).resolve().parents[2] / resource
         for directory in (installed, checkout):
-            sources = [path for path in directory.glob("*.py") if path.is_file()]
+            sources = []
+            for path in directory.glob("*.py"):
+                if path.is_file():
+                    sources.append(path)
             if sources:
-                return sorted(sources, key=lambda path: path.name)
+                return sorted(sources, key=attrgetter("name"))
         raise FileNotFoundError(f"Bundled Python files were not found: {resource}")
 
     @staticmethod
@@ -147,7 +151,11 @@ class ScriptInstaller:
 
         source_files = ScriptInstaller._script_sources()
         if name is not None:
-            source_files = [source for source in source_files if source.stem == name]
+            selected = []
+            for source in source_files:
+                if source.stem == name:
+                    selected.append(source)
+            source_files = selected
             if not source_files:
                 raise FileNotFoundError(f"Unknown bundled script: {name}")
         return ScriptInstaller._copy_files(source_files, destination, overwrite)

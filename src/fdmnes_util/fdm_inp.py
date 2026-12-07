@@ -222,12 +222,9 @@ class FdmInp:
         self._editable_reader()._set_block("Filout", prefix)
         return self
 
-    def set_green(self, enabled=True):
-        """Green を設定し、マフィンティンポテンシャルの多重散乱法を選ぶ。
-
-        False を指定すると Green を取り除く。更新した入力を返す。
-        """
-        self._editable_reader()._set_flag("Green", enabled)
+    def set_green(self):
+        """Green を設定し、マフィンティンポテンシャルの多重散乱法を選ぶ。"""
+        self._editable_reader()._set_block("Green")
         return self
 
     def get_green(self):

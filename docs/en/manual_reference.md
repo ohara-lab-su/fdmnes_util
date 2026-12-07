@@ -27,7 +27,7 @@ Use `format_year=2026` for the setters and for `get_range()`, `get_edge()`, `get
 | `set_edge(edge)` / `get_edge()` | Absorption-edge label, such as `K`, `L3`, or `L23`. | Setter returns the updated input. Getter returns the label, or `K` when absent. |
 | `set_absorber(absorber)` / `get_absorber()` / `get_absorbers()` | One-based atom row from the structure, or a sequence of row numbers. | Setter returns the updated input. Getters return the first index or the list of indices. |
 | `set_filout(prefix)` / `get_filout()` | Output filename prefix. Relative paths are resolved from the working directory. | Setter returns the updated input. Getter returns the specified prefix or an empty string. |
-| `set_green(enabled=True)` / `get_green()` | Multiple-scattering calculation with a muffin-tin potential. | Setter returns the updated input. Getter reports whether the keyword is present. |
+| `set_green()` / `get_green()` | Adds `Green` to select multiple scattering with a muffin-tin potential. | Setter returns the updated input. Getter reports whether `Green` is present. |
 | `set_convolution(enabled=True)` / `get_convolution()` | Broadening with the arctangent model. | Setter returns the updated input. Getter reports whether the keyword is present. |
 | `set_spgroup(space_group)` / `get_spgroup()` | Full space-group symbol or number used to expand inequivalent atom rows. | Setter returns the updated input. Getter returns the input notation or an empty string. |
 | `set_block(keyword, *rows, old_rows=None)` | Compatible entry point for existing callers. Takes the same arguments as `set_keyword()`. | Updated `FdmInp`. |

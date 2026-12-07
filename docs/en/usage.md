@@ -70,6 +70,10 @@ For variable energy spacing, pass the starting energy to `set_range()`, followed
 
 `run_inputs()` returns a list of `subprocess.CompletedProcess` results in execution order. Each launch uses a one-entry job list. Resolve relative input and resource paths from the calculation directory. The timeout applies to the batch.
 
+### Select the calculation method
+
+A new input defaults to the standard finite difference method. Call `set_green()` without arguments to add `Green` and select multiple scattering with a muffin-tin potential, as in the example above. When editing a saved input, use `remove_block("Green")` to remove the keyword.
+
 ### Set an absorbing-atom displacement
 
 Starting with v0.1.12, `FdmInp.set_dpos(dx, dy, dz)` writes the three displacement components in Å to `Dpos`. The displacement is relative to the absorbing atom's position in `Crystal` or `Molecule`. The original structure section and absorber selection are preserved.
@@ -97,7 +101,7 @@ cd example
 python make_input.py
 ```
 
-`make_input.py` reads the structure with `FdmInp.from_poscar()`, selects Ti with `set_z_absorber(22)`, sets the K edge with `set_edge("K")`, and saves `rutile_TiO2_TiK_R6A.inp`. Set the cluster radius in `radius`. The script overwrites an existing `.inp` with the same name using the current settings. To select an individual absorbing site, pass its one-based `Crystal` atom row to `set_absorber()` in place of the element selection. Uncomment `# inp.set_quadrupole()` to include quadrupole contributions. The script uses the same format for optional settings such as SCF, polarization, density of states, and broadening. [FdmInp reference](manual_reference.md)
+`make_input.py` reads the structure with `FdmInp.from_poscar()`, selects Ti with `set_z_absorber(22)`, sets the K edge with `set_edge("K")`, and saves `rutile_TiO2_TiK_R6A.inp`. Set the cluster radius in `radius`. The script overwrites an existing `.inp` with the same name using the current settings. To select an individual absorbing site, pass its one-based `Crystal` atom row to `set_absorber()` in place of the element selection. This bundled example defaults to the standard finite difference method. Uncomment `# inp.set_green()` to select multiple scattering. Uncomment `# inp.set_quadrupole()` to include quadrupole contributions. The script uses the same format for optional settings such as SCF, polarization, density of states, and broadening. [FdmInp reference](manual_reference.md)
 
 Put the FDMNES executable on PATH as `fdmnes` or set `executable` in `run_fdmnes.py` to its path. To launch the calculation, run this command from `example/`.
 

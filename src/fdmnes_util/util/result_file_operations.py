@@ -43,7 +43,11 @@ class ResultFileOperations:
 
         # Filout is literal. Only the site suffix can match a pattern.
         candidates.extend(sorted(folder.glob(f"{escape(stem)}_sd*.txt")))
-        return [path for path in candidates if path.is_file()]
+        outputs = []
+        for path in candidates:
+            if path.is_file():
+                outputs.append(path)
+        return outputs
 
     def clean(self) -> list[Path]:
         """結果と補助ファイルを削除し、そのパスを返す。"""

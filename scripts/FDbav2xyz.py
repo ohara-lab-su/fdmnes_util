@@ -43,7 +43,9 @@ def main(argv=None):
     parser.add_argument("-s", "--std", action="store_true")
     options = parser.parse_args(argv)
 
-    name = options.name or options.input
+    name = options.name
+    if not name:
+        name = options.input
     if name:
         log_path = Path(name)
         if log_path.suffix != ".txt":
@@ -51,9 +53,11 @@ def main(argv=None):
     else:
         log_path = Path("Cu_bav.txt")
         if not log_path.is_file():
-            candidates = sorted(
-                path for path in Path.cwd().glob("*_bav.txt") if path.is_file()
-            )
+            candidates = []
+            for path in Path.cwd().glob("*_bav.txt"):
+                if path.is_file():
+                    candidates.append(path)
+            candidates.sort()
             if len(candidates) != 1:
                 parser.error("Specify --input when there is no unique BAV file")
             log_path = candidates[0]

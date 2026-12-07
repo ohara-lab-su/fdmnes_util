@@ -47,7 +47,10 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    input_path = Path(args.input or args.input_option)
+    input_name = args.input
+    if not input_name:
+        input_name = args.input_option
+    input_path = Path(input_name)
 
     output_path = args.output
     if output_path is None:

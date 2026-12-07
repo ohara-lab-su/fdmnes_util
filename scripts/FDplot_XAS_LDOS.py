@@ -42,7 +42,10 @@ def main(argv=None):
     parser.add_argument("--output")
     options = parser.parse_args(argv)
 
-    inp_path = Fdmfile.select_input(options.input or options.inpname)
+    input_name = options.input
+    if not input_name:
+        input_name = options.inpname
+    inp_path = Fdmfile.select_input(input_name)
     inp = FdmInp(inp_path)
     filout = options.filout
     if not filout:

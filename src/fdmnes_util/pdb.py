@@ -43,11 +43,14 @@ class Pdb:
             raise FileNotFoundError(self.path)
 
         self.molecule = True
-        with self.path.open(encoding="utf-8") as source:
+        source = self.path.open(encoding="utf-8")
+        try:
             for line in source:
                 if line.startswith("CRYST1"):
                     self.molecule = False
                     break
+        finally:
+            source.close()
 
         # Import ASE only when a PDB file is actually opened.
         from ase.io import read

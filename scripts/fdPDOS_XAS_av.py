@@ -270,9 +270,12 @@ def main(argv=None):
             parser.error("--fermi requires --input and --raw-xas-files")
 
     plotter = PlotFdmAverage()
+    output = options.output
+    if not output:
+        output = f"PDOS{options.atom}{options.outsuffix}.pdf"
     plotter.plot(
         orbital_data,
-        options.output or f"PDOS{options.atom}{options.outsuffix}.pdf",
+        output,
         xas_data=xas_data,
         raw_xas_data=raw_xas_data,
         emin=options.emin,

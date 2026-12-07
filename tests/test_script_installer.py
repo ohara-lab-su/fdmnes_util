@@ -38,8 +38,15 @@ def test_install_grants_owner_execute_permission_on_linux(tmp_path, monkeypatch)
     source.chmod(0o644)
     destination = tmp_path / "work"
     destination.mkdir()
-    monkeypatch.setattr("fdmnes_util.cli.platform.system", lambda: "Linux")
-    monkeypatch.setattr(ScriptInstaller, "_script_sources", lambda: [source])
+
+    def linux_system():
+        return "Linux"
+
+    def script_sources():
+        return [source]
+
+    monkeypatch.setattr("fdmnes_util.cli.platform.system", linux_system)
+    monkeypatch.setattr(ScriptInstaller, "_script_sources", script_sources)
 
     installed, _ = install_scripts(destination, name="FDrun")
 
@@ -82,8 +89,7 @@ def test_install_rejects_unknown_name(tmp_path, monkeypatch, capsys, name):
     """個別インストールには一覧にある名前をそのまま指定する。"""
     monkeypatch.chdir(tmp_path)
 
-    with pytest.raises(SystemExit) as error:
-        main(["install", name])
+    error = pytest.raises(SystemExit, main, ["install", name])
     assert error.value.code == 2
     assert f"Unknown bundled script: {name}" in capsys.readouterr().err
     assert not list(tmp_path.iterdir())

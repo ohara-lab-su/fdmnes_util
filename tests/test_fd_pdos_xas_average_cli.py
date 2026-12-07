@@ -98,19 +98,17 @@ def test_example_rejects_unpaired_xas_files(tmp_path, monkeypatch):
     """XAS を読む前に SD と XAS のファイル数の不一致を検出することを検証する。"""
     module = load_example()
     monkeypatch.setattr(module, "FdmSd", FakeSd)
-    with pytest.raises(SystemExit) as error:
-        module.main(
-            [
-                "--year",
-                "2020",
-                "--xas-files",
-                "only_one_conv.txt",
-                "--output",
-                str(tmp_path / "unused.pdf"),
-                "first_sd.txt",
-                "second_sd.txt",
-            ]
-        )
+    arguments = [
+        "--year",
+        "2020",
+        "--xas-files",
+        "only_one_conv.txt",
+        "--output",
+        str(tmp_path / "unused.pdf"),
+        "first_sd.txt",
+        "second_sd.txt",
+    ]
+    error = pytest.raises(SystemExit, module.main, arguments)
     assert error.value.code == 2
 
 
