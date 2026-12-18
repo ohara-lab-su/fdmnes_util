@@ -17,13 +17,14 @@ Xyz は原子数、元素記号、Å 単位の直交座標を扱う。座標だ�
 SAE の変換では ReadMd と AseInputOperations を使用していた。このモジュールの対象は標準 XYZ。
 """
 
+from typing import List, Tuple, Union
 from pathlib import Path
 
 
 class Xyz:
     """構造入出力の `*.xyz` を扱い、元素記号と直交座標を読み書きする。"""
 
-    def __init__(self, filename: str | Path) -> None:
+    def __init__(self, filename: Union[str, Path]) -> None:
         """XYZ ファイルを読み込む。
 
         Args:
@@ -33,8 +34,8 @@ class Xyz:
             ValueError: 原子数または座標の記録が不正な場合。
         """
         self.filename = Path(filename)
-        self.symbols: list[str] = []
-        self.positions: list[tuple[float, float, float]] = []
+        self.symbols: List[str] = []
+        self.positions: List[Tuple[float, float, float]] = []
         self.read()
 
     def read(self) -> None:
@@ -57,8 +58,8 @@ class Xyz:
         if len(lines) < atom_count + 2:
             raise ValueError("XYZ file contains fewer atoms than declared")
 
-        symbols: list[str] = []
-        positions: list[tuple[float, float, float]] = []
+        symbols: List[str] = []
+        positions: List[Tuple[float, float, float]] = []
         for index in range(atom_count):
             fields = lines[index + 2].split()
             if len(fields) < 4:

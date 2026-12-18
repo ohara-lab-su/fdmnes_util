@@ -2,6 +2,7 @@
 
 FdmInp は明示した形式年で処理を選び、指定がなければ2016年形式を使う。ブロック編集と POSCAR からの入力作成は2026年形式の実装に委譲する。
 """
+from typing import List, Union
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -193,7 +194,7 @@ class FdmInp:
         self._editable_reader()._set_absorber(absorber)
         return self
 
-    def set_z_absorber(self, atomic_numbers: int | Sequence[int]):
+    def set_z_absorber(self, atomic_numbers: Union[int, Sequence[int]]):
         """原子番号で吸収元素を指定する。
 
         Args:
@@ -652,7 +653,7 @@ class FdmInp:
         """
         return self._reader.get_absorber()
 
-    def get_absorbers(self) -> list[int]:
+    def get_absorbers(self) -> List[int]:
         """Absorber の1始まりの原子行番号を入力順に返す。未指定時の返り値は [1]。"""
         read_absorbers = getattr(self._reader, "_get_absorbers", None)
         if read_absorbers is None:
@@ -718,7 +719,7 @@ class FdmInp:
 
     @staticmethod
     def render(
-        absorber: int | Sequence[int] = 1,
+        absorber: Union[int, Sequence[int]] = 1,
         fileout: str = "Cu",
         energy_range: str = "-15. 0.2  0. 0.5 10. 1. 45.",
         edge: str = "K",
@@ -756,7 +757,7 @@ class FdmInp:
         return reader.render(**settings)
 
     @staticmethod
-    def write(filename: str | Path = "read_pdb.inp", **kwargs) -> Path:
+    def write(filename: Union[str, Path] = "read_pdb.inp", **kwargs) -> Path:
         """計算入力を保存する。"""
         destination = Path(filename)
         destination.write_text(FdmInp.render(**kwargs), encoding="utf-8")

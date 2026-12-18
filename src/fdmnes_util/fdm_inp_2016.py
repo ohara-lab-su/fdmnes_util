@@ -120,6 +120,7 @@
 
 FdmInp2016 はキーワードと結晶・分子などの構造節を読み、SAE のテンプレートで計算入力も書き出す。
 """
+from typing import List, Union
 from pathlib import Path
 
 from .fdm_structure import FdmStructure
@@ -362,7 +363,7 @@ class FdmInp2016:
         """
         return FdmStructure.molecule_atoms(self._get_structure_lines("molecule"))
 
-    def _get_structure_lines(self, section: str) -> list[str]:
+    def _get_structure_lines(self, section: str) -> List[str]:
         """構造キーワードの後に続く格子・原子座標の行を取り出す。
 
         Args:
@@ -525,7 +526,7 @@ class FdmInp2016:
         return "\n".join(lines) + "\n"
 
     @staticmethod
-    def write(filename: str | Path = "read_pdb.inp", **kwargs) -> Path:
+    def write(filename: Union[str, Path] = "read_pdb.inp", **kwargs) -> Path:
         """FDMNES の計算入力を書き出す。
 
         Args:

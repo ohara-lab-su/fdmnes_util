@@ -51,12 +51,11 @@
 
 FdmBav は既存形式と確認済みの2026年11月5日版を振り分ける。クラスタ座標や SCF の取得処理は選択した年別リーダーに委譲する。
 """
-from __future__ import annotations
 
 import re
 from functools import cached_property
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, List, Optional, Tuple, Union
 
 if TYPE_CHECKING:
     from .fdm_bav_2016 import FdmBav2016
@@ -94,7 +93,7 @@ class FdmBav:
         else:
             raise ValueError(f"Unknown FDMNES version: {self.revision}")
 
-    def select_reader(self) -> FdmBav2016 | FdmBav2020 | FdmBav2026:
+    def select_reader(self) -> Union["FdmBav2016", "FdmBav2020", "FdmBav2026"]:
         """改訂年と改訂行に対応するリーダーを返す。
 
         Returns:
@@ -120,7 +119,7 @@ class FdmBav:
         return FdmBav2020(self.path, _lines=self.lines)
 
     @cached_property
-    def _reader(self) -> FdmBav2016 | FdmBav2020 | FdmBav2026:
+    def _reader(self) -> Union["FdmBav2016", "FdmBav2020", "FdmBav2026"]:
         """直接呼び出された取得メソッドが共有する年別リーダーを返す。"""
         return self.select_reader()
 
@@ -136,7 +135,7 @@ class FdmBav:
         """自己無撞着計算の記録があるか返す。"""
         return self._reader.is_self_consistent()
 
-    def get_max_scf_iterations(self) -> int | None:
+    def get_max_scf_iterations(self) -> Optional[int]:
         """SCF の反復上限を返す。"""
         return self._reader.get_max_scf_iterations()
 
@@ -148,7 +147,7 @@ class FdmBav:
         """記録された SCF 全エネルギーを返す。"""
         return self._reader.get_scf_toten()
 
-    def get_scf_history(self) -> list[tuple[int, float | None]]:
+    def get_scf_history(self) -> List[Tuple[int, Optional[float]]]:
         """対応する版の SCF サイクル番号と全エネルギー（eV）を返す。"""
         read_history = getattr(self._reader, "_get_scf_history", None)
         if read_history is None:

@@ -51,6 +51,7 @@
 
 FdmBav2026 はクラスタ座標や吸収端に加え、SCF のサイクル番号と記録された全エネルギーを取得する。
 """
+from typing import List, Optional, Tuple
 import re
 from functools import cached_property
 from pathlib import Path
@@ -99,7 +100,7 @@ class FdmBav2026:
         """自己無撞着計算の記録があるかを返す。"""
         return any("Self consistent calculation" in line for line in self.lines)
 
-    def get_max_scf_iterations(self) -> int | None:
+    def get_max_scf_iterations(self) -> Optional[int]:
         """記録された SCF の反復上限を返す。記録がなければ None。"""
         for line in reversed(self.lines):
             match = re.search(r"Maximum number of iterations?\s*[:=]?\s*(\d+)", line)
@@ -121,7 +122,7 @@ class FdmBav2026:
                 energies.append(energy)
         return energies
 
-    def _get_scf_history(self) -> list[tuple[int, float | None]]:
+    def _get_scf_history(self) -> List[Tuple[int, Optional[float]]]:
         """サイクル番号と全エネルギー（eV）の組を返す。未記録の値は None。"""
         return self._scf_history.copy()
 

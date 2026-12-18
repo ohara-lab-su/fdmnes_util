@@ -3,6 +3,7 @@
 
 ResultFileOperations は Filout から対象ファイルを探し、名前変更・移動・削除をまとめて行う。
 """
+from typing import List, Union
 import shutil
 from glob import escape
 from pathlib import Path
@@ -10,7 +11,7 @@ from pathlib import Path
 
 class ResultFileOperations:
     """``<Filout>.txt``、``*_bav.txt``、``*_conv.txt``、``*_sdN.txt`` と補助ログの一括操作を担当する。"""
-    def __init__(self, filout: str | Path) -> None:
+    def __init__(self, filout: Union[str, Path]) -> None:
         """計算出力の接頭辞を保持する。
 
         Args:
@@ -23,7 +24,7 @@ class ResultFileOperations:
         if not self.filout.name or self.filout.name == "..":
             raise ValueError("Empty or invalid Filout prefix")
 
-    def outputs(self) -> list[Path]:
+    def outputs(self) -> List[Path]:
         """存在する計算出力と補助ファイルを返す。"""
         paths = self.move_outputs()
         # Callers may select a run outside the current working directory.
@@ -33,7 +34,7 @@ class ResultFileOperations:
                 paths.append(path)
         return paths
 
-    def move_outputs(self) -> list[Path]:
+    def move_outputs(self) -> List[Path]:
         """存在する生 XAS、BAV、畳み込み XAS、SD を返す。"""
         folder = self.filout.parent
         stem = self.filout.name
@@ -49,7 +50,7 @@ class ResultFileOperations:
                 outputs.append(path)
         return outputs
 
-    def clean(self) -> list[Path]:
+    def clean(self) -> List[Path]:
         """結果と補助ファイルを削除し、そのパスを返す。"""
         deleted = []
         for path in self.outputs():
@@ -57,7 +58,7 @@ class ResultFileOperations:
             deleted.append(path)
         return deleted
 
-    def move(self, destination: str | Path) -> list[Path]:
+    def move(self, destination: Union[str, Path]) -> List[Path]:
         """計算結果を元のファイル名で保存先へ移動する。
 
         Args:
@@ -75,7 +76,7 @@ class ResultFileOperations:
             moved.append(Path(moved_path))
         return moved
 
-    def rename(self, destination: str | Path) -> list[Path]:
+    def rename(self, destination: Union[str, Path]) -> List[Path]:
         """SAE の FDmove と同じように、出力を新しい `Filout` 接頭辞へ移動する。
 
         Args:

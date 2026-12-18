@@ -15,6 +15,7 @@
 
 Pdb は CRYST1 の有無から結晶と分子を区別し、FdmStructure に渡せる原子座標と格子を返す。
 """
+from typing import List, Tuple, Union
 from pathlib import Path
 
 
@@ -28,7 +29,7 @@ class Pdb:
         molecule: PDB に CRYST1 がなく分子として扱うか。
     """
 
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: Union[str, Path]) -> None:
         """PDB を読み込み、結晶か分子かを判定する。
 
         Args:
@@ -57,7 +58,7 @@ class Pdb:
 
         self.atoms = read(str(self.path), format="proteindatabank")
 
-    def get_symbols(self) -> list[str]:
+    def get_symbols(self) -> List[str]:
         """入力の原子順で元素記号を返す。
 
         Returns:
@@ -65,7 +66,7 @@ class Pdb:
         """
         return list(self.atoms.get_chemical_symbols())
 
-    def get_cartesian_positions(self) -> list[tuple[float, float, float]]:
+    def get_cartesian_positions(self) -> List[Tuple[float, float, float]]:
         """原子位置を Å 単位で返す。
 
         Returns:
