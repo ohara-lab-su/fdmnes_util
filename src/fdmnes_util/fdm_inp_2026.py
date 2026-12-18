@@ -2,6 +2,7 @@
 
 FdmInp2026 は複数の吸収サイト、畳み込み条件、拡張 SD 設定を扱う。POSCAR を使う場合は vasp_util と FdmStructure で入力の構造節を作る。
 """
+from typing import List, Optional, Tuple, Union
 import re
 from collections.abc import Iterable, Sequence
 from math import isfinite
@@ -234,7 +235,7 @@ class FdmInp2026:
         )
 
     @staticmethod
-    def write(filename: str | Path = "read_pdb.inp", **kwargs) -> Path:
+    def write(filename: Union[str, Path] = "read_pdb.inp", **kwargs) -> Path:
         """計算入力を保存する。"""
         destination = Path(filename)
         destination.write_text(FdmInp2026.render(**kwargs), encoding="utf-8")
@@ -256,7 +257,7 @@ class FdmInp2026:
     @staticmethod
     def _read_calculations(
         lines,
-    ) -> list[tuple[str, float | None, float | None, float | None]]:
+    ) -> List[Tuple[str, Optional[float], Optional[float], Optional[float]]]:
         """計算ファイル名と、次行の重み・シフト・カットオフを入力順に返す。
 
         Returns:
@@ -267,7 +268,7 @@ class FdmInp2026:
         while i < len(lines):
             filename, *inline = lines[i].split()
             i += 1
-            parameters: list[float | None] = [
+            parameters: List[Optional[float]] = [
                 float(word.upper().replace("D", "E")) for word in inline
             ]
             if not inline and i < len(lines):
@@ -298,7 +299,7 @@ class FdmInp2026:
         )
 
     @staticmethod
-    def _render_absorbers(absorber: int | Sequence[int]) -> str:
+    def _render_absorbers(absorber: Union[int, Sequence[int]]) -> str:
         """入力テンプレートに渡す吸収サイトの行を作る。"""
         indices = absorber
         if isinstance(absorber, int):
@@ -438,7 +439,7 @@ class FdmInp2026:
         """複数指定も既存のテンプレートと同じ1行の表記で書く。"""
         self._set_block("Absorber", self._render_absorbers(absorber))
 
-    def _set_z_absorber(self, atomic_numbers: int | Sequence[int]):
+    def _set_z_absorber(self, atomic_numbers: Union[int, Sequence[int]]):
         """有効な原子番号を Z_absorber のデータ行に書く。"""
         if isinstance(atomic_numbers, int):
             atomic_numbers = (atomic_numbers,)

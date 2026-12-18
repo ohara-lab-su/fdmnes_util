@@ -51,6 +51,7 @@
 
 FdmBav2020 はクラスタ座標、吸収端、スピン、SCF の記録などを取得する。軌道の最大角運動量は2020年形式の原子表から決める。
 """
+from typing import Optional
 import re
 from functools import cached_property
 from pathlib import Path
@@ -98,7 +99,7 @@ class FdmBav2020:
         """自己無撞着計算の記録があるかを返す。"""
         return any("Self consistent calculation" in line for line in self.lines)
 
-    def get_max_scf_iterations(self) -> int | None:
+    def get_max_scf_iterations(self) -> Optional[int]:
         """記録された SCF の反復上限を返す。記録がなければ None。"""
         for line in reversed(self.lines):
             match = re.search(r"Maximum number of iterations?\s*[:=]?\s*(\d+)", line)

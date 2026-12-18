@@ -22,6 +22,7 @@ Cif は元素記号、格子、原子座標を返す。FDMNES の Crystal 節の
 SAE の FDcif2fdm.py は ASE で CIF を読み込んだ後に bug version と表示して終了する。このクラスは ASE が読んだ構造を提供する。
 """
 
+from typing import List, Union
 from pathlib import Path
 
 
@@ -33,7 +34,7 @@ class Cif:
         atoms: ASE が返した原子構造。
     """
 
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: Union[str, Path]) -> None:
         """CIF ファイルを読み込む。
 
         Args:
@@ -52,7 +53,7 @@ class Cif:
 
         self.atoms = read(str(self.path), format="cif")
 
-    def get_symbols(self) -> list[str]:
+    def get_symbols(self) -> List[str]:
         """ASE が返した順に元素記号を返す。
 
         Returns:

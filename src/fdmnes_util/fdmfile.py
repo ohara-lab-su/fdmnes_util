@@ -40,6 +40,7 @@
 
 Fdmfile は件数と順序付きの ``*.inp`` パスを保持する。単一入力の選択では明示したパスを優先し、指定がなければ一覧の先頭または ``read_pdb.inp`` を使う。
 """
+from typing import Optional, Union
 from pathlib import Path
 
 
@@ -77,7 +78,7 @@ class Fdmfile:
         return ""
 
     @classmethod
-    def select_input(cls, filename: str | Path | None = None) -> Path:
+    def select_input(cls, filename: Optional[Union[str, Path]] = None) -> Path:
         """現在の作業フォルダから計算入力を選ぶ。
 
         Args:

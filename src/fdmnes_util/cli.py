@@ -15,7 +15,7 @@ import sysconfig
 from importlib.metadata import PackageNotFoundError, distribution
 from operator import attrgetter
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import Optional, Sequence, List, Tuple
 
 
 _SCRIPT_SUMMARIES = {
@@ -59,12 +59,12 @@ class ScriptInstaller:
     """解析スクリプトと計算例を作業フォルダへ配置する。"""
 
     @staticmethod
-    def _script_sources() -> list[Path]:
+    def _script_sources() -> List[Path]:
         """インストール記録または開発ツリーから配布スクリプトをファイル名順に取得する。"""
         return ScriptInstaller._sources("scripts")
 
     @staticmethod
-    def _sources(resource: str) -> list[Path]:
+    def _sources(resource: str) -> List[Path]:
         """配布記録または開発ツリーから、指定された分類の Python ファイルを探す。
 
         Args:
@@ -107,7 +107,7 @@ class ScriptInstaller:
         raise FileNotFoundError(f"Bundled Python files were not found: {resource}")
 
     @staticmethod
-    def list_scripts() -> list[tuple[str, str]]:
+    def list_scripts() -> List[Tuple[str, str]]:
         """インストール時に指定するスクリプト名と短い日本語の説明を返す。"""
         scripts = []
         for path in ScriptInstaller._script_sources():
@@ -127,7 +127,7 @@ class ScriptInstaller:
         overwrite: bool = False,
         *,
         name: Optional[str] = None,
-    ) -> tuple[list[Path], list[Path]]:
+    ) -> Tuple[List[Path], List[Path]]:
         """同梱サンプルを指定フォルダへコピーする。
 
         overwrite を明示した場合にだけ既存ファイルを上書きする。サンプルは通常の Python ソースとして保存する。
@@ -164,7 +164,7 @@ class ScriptInstaller:
     def install_examples(
         directory: Path,
         overwrite: bool = False,
-    ) -> tuple[list[Path], list[Path]]:
+    ) -> Tuple[List[Path], List[Path]]:
         """相互に読み込む計算例を指定先の example ディレクトリに配置する。
 
         Args:
@@ -190,10 +190,10 @@ class ScriptInstaller:
 
     @staticmethod
     def _copy_files(
-        sources: list[Path],
+        sources: List[Path],
         destination: Path,
         overwrite: bool,
-    ) -> tuple[list[Path], list[Path]]:
+    ) -> Tuple[List[Path], List[Path]]:
         """コピーと実行権限の設定を、解析スクリプトと計算例で共用する。
 
         Args:

@@ -8,6 +8,17 @@
 
 The [Japanese changelog](CHANGELOG.ja.md) is the source for this translation.
 
+## v0.1.15 (2026-12-18)
+
+### Type annotation fixes
+
+- Standardized type annotations using `typing` for calculation inputs, BAV
+  analysis, structure files, result file management, and the CLI. The return
+  annotation of `FdmBav.select_reader()` now uses forward references to the
+  version-specific readers.
+- Arguments, return values, and file formats are unchanged from v0.1.13.
+  The minimum Python version remains 3.10.
+
 ## v0.1.13 (2026-12-07)
 
 ### Changed

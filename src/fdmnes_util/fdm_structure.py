@@ -92,6 +92,7 @@
 
 FdmStructure は FdmInp や vasp_util を使って構造を読み、FDMNES の構造節として書ける。ElementTable は同梱の ``atomic_symbols.list`` で元素記号を原子番号に変換する。
 """
+from typing import List, Tuple, Union
 import math
 from functools import cache
 from importlib.resources import files
@@ -290,7 +291,7 @@ class FdmStructure:
                     ]
         return Atoms(numbers=numbers, positions=positions)
 
-    def _cell_parameters(self) -> list[float]:
+    def _cell_parameters(self) -> List[float]:
         """格子行列から格子長と格子角を計算する。
 
         Returns:
@@ -366,8 +367,8 @@ class FdmStructure:
 
     @staticmethod
     def render_xyz_molecule(
-        symbols: list[str],
-        positions: list[tuple[float, float, float]],
+        symbols: List[str],
+        positions: List[Tuple[float, float, float]],
     ) -> str:
         """XYZ の分子座標を SAE 互換の構造節に変換する。
 
@@ -396,7 +397,7 @@ class FdmStructure:
             lines.append(f"   {number:2d} {x:12.6f} {y:12.6f} {z:12.6f}    ! {symbol}")
         return "\n".join(lines) + "\n"
 
-    def write(self, filename: str | Path, molecule: bool = False) -> Path:
+    def write(self, filename: Union[str, Path], molecule: bool = False) -> Path:
         """FDMNES の構造節をファイルに書き出す。
 
         Args:
