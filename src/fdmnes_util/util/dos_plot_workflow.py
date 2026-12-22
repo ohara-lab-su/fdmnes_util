@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """``*.inp``・``fdmfile.txt`` から ``*_sdN.txt`` と対応する XAS のパスを解決するDOS 描画の準備処理。
 
 DosPlotWorkflow は ``<Filout>.txt`` や ``*_conv.txt`` を各リーダーに渡し、指定された軌道・スピン・エネルギー基準で図を組み立てる。保存は描画クラスに委譲する。

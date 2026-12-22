@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """SAE の平均 XAS 図での畳み込みスペクトルの重ね描きを回帰検証する。"""
 
 import matplotlib

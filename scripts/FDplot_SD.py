@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """``*_sdN.txt`` から指定した軌道群または軌道射影を描き、既定で ``SD.pdf`` に保存する。"""
 import argparse
 

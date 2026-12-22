@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 # SAE source: sae/commands/FDxyz2fdm.py.
 # Original author: Kengo NAKADA; Copyright 2015, MIT.
 # Original history:

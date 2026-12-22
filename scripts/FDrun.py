@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """入力1件または既存の ``fdmfile.txt`` で FDMNES を起動する。"""
 
 # 実行例（このスクリプトがあるディレクトリで実行）

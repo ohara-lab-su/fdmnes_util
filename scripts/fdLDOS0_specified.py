@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """``*.inp`` の Filout を使って ``*_sd0.txt`` を読み、p 軌道の LDOS 図を保存する。"""
 import argparse
 from pathlib import Path

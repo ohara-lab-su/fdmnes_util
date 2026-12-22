@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """``*_bav.txt`` にある SCF の全エネルギーを描き、既定で ``SCF.pdf`` に保存する。"""
 import argparse
 

@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 # Original SAE source: FDmakeCconvAllsite.py
 # SAE: K.NAKADA, kengo.nakada@gmail.com
 # SAE: 2018.08.17 - Python2/3 両対応

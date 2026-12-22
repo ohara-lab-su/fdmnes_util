@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """``*_sdN.txt`` や ``*_conv.txt`` から読み込んだスペクトルを平均する。
 
 AnalyzeFdmAverage はリーダーから数値配列を受け取り、格子が一致することを確認して平均する。必要なエネルギー基準は ``*.inp`` と生 XAS ``<Filout>.txt`` のリーダーから得る。ファイルの読み書きは呼び出し側が担当する。

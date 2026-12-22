@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """``<Filout>.txt``、``*_conv.txt``、``*_sdN.txt`` などに由来する XAS と LDOS の数値配列を図にする。
 
 PlotFdmXasLdos は独立したエネルギー格子を保持して上下のパネルに描き、指定された ``*.pdf`` などに保存する。

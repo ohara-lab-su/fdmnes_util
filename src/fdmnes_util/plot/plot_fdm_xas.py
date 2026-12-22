@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """``<Filout>.txt``、``*_conv.txt``、``*.nor`` などから読んだスペクトルの数値配列を図にする。
 
 PlotFdmXas は計算・実測 XAS の重ね描きやパネル配置を担当し、指定された ``*.pdf`` などの図を保存する。

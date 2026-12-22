@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """FDMNES の実出力から指定軌道の LDOS を描く処理を検証する。"""
 
 from pathlib import Path

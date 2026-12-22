@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """FDMNES データの描画と、``*.pdf``・``*.eps``・``*.png`` などへの図の保存を扱う。
 
 各描画クラスは上位処理から数値配列やリーダーを受け取る。ここにある共通処理は Matplotlib の図を保存・表示し、終了時に閉じる。
