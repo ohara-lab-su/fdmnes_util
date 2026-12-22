@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """``<Filout>.txt`` と ``*_conv.txt`` を読み、フェルミ準位基準の XAS 図を保存する。
 
 SAE 原版は入力接頭辞を R3.0/Au に固定していた。この例では別の接頭辞を指定して利用できる。

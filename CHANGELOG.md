@@ -8,6 +8,11 @@
 
 The [Japanese changelog](CHANGELOG.ja.md) is the source for this translation.
 
+## v0.1.17 (2026-12-22)
+
+- Use the Python selected by `python` when running Python files directly.
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.1.16 (2026-12-22)
 
 - Exposed the installed distribution version through the package

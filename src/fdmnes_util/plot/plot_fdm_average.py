@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """``*_sdN.txt`` と対応する XAS から平均済みの数値配列を受け取り、図を保存する。
 
 PlotFdmAverage は軌道群と任意の生・畳み込み XAS を別のパネルに描く。同じ図を ``*.pdf``・``*.eps``・``*.png`` に保存できる。

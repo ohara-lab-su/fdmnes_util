@@ -1,5 +1,6 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
 # -*- coding: utf-8 -*-
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 # SAE original: sae/commands/fdMulti_3.py
 # K.NAKADA, kengo.nakada@gmail.com
 # FDMNES sd*.txt plot program, multiplot version.

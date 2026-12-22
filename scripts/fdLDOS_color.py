@@ -1,5 +1,6 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
 # -*- coding: utf-8 -*-
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 # SAE original: sae/commands/fdLDOS_color.py
 # Original author: Kengo NAKADA (Copyright 2015; MIT).
 # Based on FDplot_LDOS.py (2015.11.30).

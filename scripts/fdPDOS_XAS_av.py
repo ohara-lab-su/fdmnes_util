@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 # SAE original header (historical record; not executable code):
 # #!/usr/bin/env python
 # # Copyright Kengo NAKADA; SAE class library.

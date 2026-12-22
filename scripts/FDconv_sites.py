@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """サイト別の生 XAS ``<Filout>_N.txt`` を指定して、合成・畳み込み用の ``conv.inp`` を書く。
 
 各サイトの重みとシフトを入力に記述する。スペクトルの畳み込みは、生成した入力を使って FDMNES 本体で実行する。

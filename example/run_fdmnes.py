@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """ルチル TiO₂ の計算入力を用意して FDMNES を実行する。"""
 
 from pathlib import Path

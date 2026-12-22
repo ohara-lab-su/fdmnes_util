@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """``*_sdN.txt`` を読んだリーダーから状態密度を取得し、図として保存する。
 
 PlotFdmDos は LDOS・PDOS・積分値の配置や、占有領域の塗り分けを担当する。SD の形式判定は FdmSd が行う。

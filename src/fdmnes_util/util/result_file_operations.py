@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """``<Filout>.txt``、``*_bav.txt``、``*_conv.txt``、``*_sdN.txt`` と補助ログを一括整理する。
 
 ResultFileOperations は Filout から対象ファイルを探し、名前変更・移動・削除をまとめて行う。

@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """SAE の fdLDOS_color.py に基づく占有 LDOS 描画を検証する。"""
 
 import numpy as np

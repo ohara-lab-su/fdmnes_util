@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 # SAE source: sae/commands/fdMulti_2_XAS+LDOS+EXP.py
 # ---- Original SAE header (verbatim, including original shebang) ----
 # #!/usr/bin/env python

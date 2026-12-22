@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """生 XAS ``<Filout>.txt`` と畳み込み XAS ``*_conv.txt`` を使う数値解析。
 
 AnalyzeFdmXas は対応するリーダーや数値配列から平均とエネルギー軸変換を行う。全サイト処理では ``<Filout>_N.txt`` または ``<Filout>_N_conv.txt`` をリーダー経由で読み、サイト順の配列を返す。

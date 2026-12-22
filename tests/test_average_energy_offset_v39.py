@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """平均 DOS・XAS 図でエネルギー軸が一貫して移動することを検証する。"""
 
 import numpy as np

@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """独立した構造データ提供元を使って FDMNES 入力全体の生成を検証する。"""
 
 import numpy as np

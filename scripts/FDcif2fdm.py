@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 # SAE source: sae/commands/FDcif2fdm.py.
 # ---- Original SAE header (verbatim, comment text) ----
 # VASP to FDMNES crystal 情報

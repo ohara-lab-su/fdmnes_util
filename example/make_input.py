@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """ルチル TiO₂ の Ti K 端 XANES 入力を作成する。"""
 
 from pathlib import Path

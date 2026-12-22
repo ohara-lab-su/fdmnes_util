@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """``cu.inp``・``magnetite.inp``・``feo6.inp`` を作成する。POSCAR から ``poscar.inp`` を作ることもできる。
 
 実行時は入力を指定順で FDMNES に渡し、``fdmnes-*.log`` にログを残す。スペクトルなどの計算出力は FDMNES 本体が書く。

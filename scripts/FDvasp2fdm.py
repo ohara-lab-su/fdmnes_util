@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 # Copyright Kengo NAKADA; SAE class library.
 # SAE: sae/commands/FDvasp2fdm.py
 """VASP POSCAR を読み、FDMNES の構造節と計算入力 ``read_pdb.inp`` を書き出す。

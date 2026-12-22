@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """``*.inp`` の接頭辞に対応する ``<Filout>.txt``・``*_conv.txt``・``*_sdN.txt`` を読み、XAS と LDOS の図を保存する。"""
 import argparse
 from pathlib import Path

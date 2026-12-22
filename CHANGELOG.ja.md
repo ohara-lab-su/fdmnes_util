@@ -8,6 +8,11 @@
 
 変更履歴は日本語版を正本とし、英語版をその内容に揃えます。
 
+## v0.1.17 (2026-12-22)
+
+- Python ファイルを直接実行するときに、`python` で選ばれた Python を使う。
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.1.16 (2026-12-22)
 
 - パッケージの `__version__` と `version.py` の `version()` で、
