@@ -308,3 +308,5 @@ SDファイルの形式は `FdmSd` クラスで明示的に指定します。`Fd
 ## 作者
 
 K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+
+K.OHARA (ohara@mat.shimane-u.ac.jp)

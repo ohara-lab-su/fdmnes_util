@@ -296,3 +296,5 @@ The editable `fdPDOS_XAS_av.py` example accepts `--input` and `--raw-xas-files` 
 ## Author
 
 K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+
+K.OHARA (ohara@mat.shimane-u.ac.jp)
