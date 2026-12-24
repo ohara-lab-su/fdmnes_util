@@ -304,3 +304,7 @@ SDファイルの形式は `FdmSd` クラスで明示的に指定します。`Fd
 ### v40: 平均PDOS/XASのエネルギー基準
 
 `fdPDOS_XAS_av.py` は `--input` と `--raw-xas-files` を指定すると、入力の光子エネルギーモードとXASの吸収端・フェルミ準位を使ってエネルギー軸を変換します。`--fermi` でフェルミ準位基準を選択します。`--energy-offset` は追加の補正です。
+
+## 作者
+
+K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)

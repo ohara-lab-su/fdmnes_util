@@ -8,6 +8,11 @@
 
 変更履歴は日本語版を正本とし、英語版をその内容に揃えます。
 
+## v0.1.18 (2026-12-24)
+
+- bugfix
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.1.17 (2026-12-22)
 
 - Python ファイルを直接実行するときに、`python` で選ばれた Python を使う。

@@ -292,3 +292,7 @@ In `fdPDOS_XAS_av.py`, use `--xas-files` for convolved XAS and `--raw-xas-files`
 ### v40: averaged PDOS/XAS energy reference
 
 The editable `fdPDOS_XAS_av.py` example accepts `--input` and `--raw-xas-files` to determine the energy reference from the FDMNES input mode and the raw XAS edge/Fermi metadata. Use `--fermi` for a Fermi-relative axis. `--energy-offset` remains an additional correction.
+
+## Author
+
+K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
