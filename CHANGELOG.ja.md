@@ -8,6 +8,11 @@
 
 変更履歴は日本語版を正本とし、英語版をその内容に揃えます。
 
+## v0.1.19 (2026-12-24)
+
+- bugfix
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.1.18 (2026-12-24)
 
 - bugfix
