@@ -8,6 +8,11 @@
 
 The [Japanese changelog](CHANGELOG.ja.md) is the source for this translation.
 
+## v0.1.19 (2026-12-24)
+
+- bugfix
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.1.18 (2026-12-24)
 
 - bugfix

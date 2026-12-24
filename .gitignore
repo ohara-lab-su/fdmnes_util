@@ -14,3 +14,8 @@ work/
 .PROGRESS
 
 PROGRESS/
+
+# Local development notes
+AGENTS.md
+HANDOFF*.md
+*_HANDOFF*.md
