@@ -40,7 +40,7 @@ Use `format_year=2026` for the setters and for `get_range()`, `get_edge()`, `get
 | `get_allsite()` | — | bool: True when `Allsite` is present. |
 | `get_energygpho()` | — | bool: True when `Energpho` or `Energygpho` is present. |
 | `get_nonexc()` | — | bool: True when the keyword is present. |
-| `get_conv_out()` | — | str: Convolution-output value, or an empty string. |
+| `get_conv_out()` | — | str: Value of `Conv_out`, or an empty string. |
 | `get_calculation()` | — | str: First filename in the last `Calculation` block, or an empty string. |
 | `get_cellparam()` | — | list[float] \| None: The six cell parameters, or None when absent. |
 | `get_crystal_atoms()` | — | ase.Atoms: Periodic atomic structure with fractional positions. |
@@ -679,7 +679,7 @@ Find, clean, rename, or archive files associated with a Filout prefix.
 | Method and parameter defaults | Parameter meanings | Return value |
 | --- | --- | --- |
 | `__init__(filout: str \| Path)` | `filout` Filename prefix, optionally preceded by a directory. | None. |
-| `outputs()` | — | list[Path]. Existing result and auxiliary files. |
+| `outputs()` | — | list[Path]. Files from `move_outputs()` plus any existing `fdmnes_error.txt`, `fdm.out` and `PBS_log`. |
 | `move_outputs()` | — | list[Path]. Existing XAS, BAV, convolution, and SD files eligible for relocation. |
 | `clean()` | — | list[Path]. Paths that were deleted. |
 | `move(destination: str \| Path)` | `destination` Directory to create or use for the archive. | list[Path]. Paths in the archive directory. |
