@@ -1,4 +1,4 @@
-# fdmnes_util — English documentation
+# FDMNES inputs and spectrum analysis
 
 [![en](https://img.shields.io/badge/lang-en-red.svg)](index.md)
 [![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](ja/index.html)
@@ -7,7 +7,7 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/fdmnes_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.en.html)
 
-Work with FDMNES calculation inputs, XAS, densities of states, and calculation logs in Python. The editable SAE-derived examples cover spectrum plotting, site averaging, and structure conversion. The API index is generated from the Python source on every Pages build.
+Work with FDMNES calculation inputs, XAS, densities of states, and calculation logs in Python. The editable SAE-derived examples cover spectrum plotting, site averaging, and structure conversion.
 
 ```{toctree}
 :caption: Class library API
@@ -27,3 +27,6 @@ scripts
 formats
 troubleshooting
 ```
+
+The API index lists classes and methods extracted from the Python source
+when the documentation is built.
