@@ -6,7 +6,7 @@ Run `python <filename> --help` for arguments to the commands in `scripts/`. File
 
 SAE used uppercase `FD*.py` names for general-purpose commands that can be run as supplied by passing arguments. Lowercase `fd*.py` scripts can be edited to suit individual samples or analysis settings. Both are available through `fdmnes_util install script`. SAE itself is unnecessary at runtime. [SAE naming conventions](https://github.com/ohara-lab-su/sae/blob/main/README.md#basic-conventions)
 
-For scripts derived from SAE, the supplied `sae_original.zip` contains the original at `sae/commands/<filename>`. See the [command audit](https://github.com/ohara-lab-su/fdmnes_util/blob/main/scripts/COMMAND_AUDIT.md) for option differences and the scope of behavioral verification.
+For scripts derived from SAE, `sae_original.zip` contains the original at `sae/commands/<filename>`. See the [command audit](https://github.com/ohara-lab-su/fdmnes_util/blob/main/scripts/COMMAND_AUDIT.md) for option differences and the scope of behavioral verification.
 
 ## 2026 output and calculation runner
 
