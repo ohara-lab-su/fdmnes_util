@@ -21,4 +21,5 @@ The table shows the rules used by `AnalyzeFdmXas.energy_reference()`. `E` is the
 
 The 2016 SD reader uses column order and the configured spin count. The 2020 reader uses column names and handles nonmagnetic output and the 31-column magnetic layout verified on 2021 and 2026 Ni output. The magnetic layout stores one `total` and one `Int(total)` column for both spins. Many samples accept `--year` to select the layout explicitly.
 
-For the calculation keywords themselves, consult the FDMNES manual distributed with the application. This documentation covers the files and operations supported by the Python library.
+For keyword definitions and applicable calculation modes, use the manual
+distributed with your version of FDMNES.
