@@ -614,6 +614,13 @@ class FdmInp:
         self._editable_reader()._set_dpos(dx, dy, dz)
         return self
 
+    def get_dpos(self):
+        """Dpos の変位ベクトル（Å）を返す。未指定なら None を返す。"""
+        vector = self._editable_reader()._get_numeric_row("dpos")
+        if vector is not None and len(vector) != 3:
+            raise ValueError("Dpos requires three components")
+        return vector
+
     def get_radius(self):
         """2026形式の Radius の値を入力順で返す。未指定なら None。
 

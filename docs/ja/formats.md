@@ -6,7 +6,7 @@
 | `fdmfile.txt` | ジョブ数と入力ファイルの順序付き一覧 | `Fdmfile` |
 | `<Filout>.txt` | 生XASと吸収端・フェルミ準位のメタデータ | `FdmTxt` |
 | `<Filout>_conv.txt` | 畳み込み後のエネルギー軸と強度 | `FdmConv` |
-| `<Filout>_bav.txt` | リビジョン、計算条件、クラスタ座標、SCFログ | `FdmBav` |
+| `<Filout>_bav.txt` | リビジョン、計算条件、クラスタ座標、SCFログ、偏光別のXANESと遷移項（2026年11月5日版） | `FdmBav` |
 | `<Filout>_sdN.txt` | サイトNの軌道別状態密度と積分値 | `FdmSd` |
 | `*.nor` | Athenaで規格化した実験XAS | `AthenaNor` |
 

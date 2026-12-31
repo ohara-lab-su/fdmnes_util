@@ -196,6 +196,51 @@ class FdmBav:
                 return True
         return False
 
+    def get_xas_conditions(self):
+        """BAV で実際に使われた解法・遷移項とエネルギー条件を返す。
+
+        Returns:
+            dict: green、dipole、quadrupole の真偽値と、cut、fermi、
+                gamma_hole、convolution_cut、shift（いずれも eV）。
+                fermi は計算内部の値で、光子エネルギー軸の原点とは区別する。
+        """
+        conditions = getattr(self._reader, "_xas_conditions", None)
+        if conditions is None:
+            raise NotImplementedError(f"Unsupported XAS conditions: {self.revision}")
+        return conditions.copy()
+
+    def get_xas_components(self):
+        """畳み込み前の偏光別 XANES と遷移項を BAV の出力単位で返す。
+
+        Returns:
+            tuple: エネルギー配列と、項名、偏光列名の順で強度配列を引く辞書。
+                total は全吸収、四重極を含む出力には E1E1、E1E2、E2E2 も入る。
+                等方平均の列名は <xanes>。
+        """
+        read = getattr(self._reader, "_get_xas_components", None)
+        if read is None:
+            raise NotImplementedError(f"Unsupported XAS components: {self.revision}")
+        return read()
+
+    @staticmethod
+    def select_ldos_shell(sites, atomic_number, radius):
+        """get_ldos_sites の結果から、中心を除く指定元素を距離、原子番号 ia の順に返す。
+
+        Args:
+            sites: BAV の原子と SD 出力の対応表。
+            atomic_number: 対象元素の原子番号 Z。
+            radius: 吸収原子からの距離の上限（Å）。
+
+        Returns:
+            list: (ia, 原子の情報) の並び。等価な原子は個別に展開しない。
+        """
+        shell = []
+        for ia, site in sites.items():
+            if site["atomic_number"] == atomic_number and 0 < site["distance"] <= radius:
+                shell.append((ia, site))
+        shell.sort(key=lambda pair: (pair[1]["distance"], pair[0]))
+        return shell
+
     def get_ldos_sites(self, *, check_files=False, require_complete=False):
         """対称化クラスタの原子番号 ia をキーに LDOS 出力の情報を返す。
 

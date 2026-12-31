@@ -8,6 +8,15 @@
 
 変更履歴は日本語版を正本とし、英語版をその内容に揃えます。
 
+## v0.1.21 (2026-12-31)
+
+- 2026年11月5日版の計算ログから、実際の計算法、エネルギー条件、偏光別の吸収強度を読み取れるようにしました。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- `AnalyzeFdmXas.transition_terms()` で双極子項、干渉項、四重極項の和を畳み込み前の全吸収と照合し、吸収原子あたりの各項を取得できます。双極子だけの計算とも照合できます。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- `FdmInp.get_dpos()` で吸収原子の変位を読み、`FdmBav.select_ldos_shell()` で元素と距離から近接原子を選べます。`AnalyzeFdmXas.average()` は同じ格子のエネルギーと強度の配列を組にした入力にも対応します。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.1.20 (2026-12-31)
 
 - 試料ごとに編集する `fdXAS_LDOS.py` を配布スクリプトに追加しました。畳み込み前後の XANES と吸収原子の p-LDOS を1枚に描き、PNG を保存して表示します。

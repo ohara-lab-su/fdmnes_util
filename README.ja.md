@@ -41,6 +41,8 @@ FDMNESでは、計算条件を記述する入力ファイルのほか、計算�
 
 BAV の計算クラスタは年別の BAV リーダーで読み取ります。数値解析は `AnalyzeFdmXas` や `AnalyzeFdmAverage` が担当します。グラフ作成は `PlotFdmXas`、`PlotFdmDos` が担当します。**スクリプトには解析式や描画処理を重複して書かず、これらのクラスを呼び出す形**にしています。
 
+2026年11月5日版の計算ログでは、`FdmBav.get_xas_conditions()` で計算法と遷移項を確認し、`get_xas_components()` で偏光別の強度を読み取れます。四重極を含む計算では `AnalyzeFdmXas.transition_terms()` が双極子項、干渉項、四重極項の和を畳み込み前の XAS と照合します。
+
 ## クラスライブラリ API
 
 `src/fdmnes_util` の公開クラスを Python から直接使うための資料です。
@@ -142,6 +144,7 @@ FdmRun().run(input_file)
 | `set_radius(radius)` | 計算に使うクラスタ半径を Å 単位で設定します。 |
 | `set_green()` / `get_green()` | 引数なしで `Green` を追加して多重散乱法を選びます。取得側は `Green` の有無を返します。新規入力では呼び出しを省くと通常の有限差分法になります。 |
 | `set_dpos(dx, dy, dz)` | 吸収原子の変位の3成分（Å）を `Dpos` に設定します（v0.1.12以降、2026形式）。吸収サイトと構造節は保持します。 |
+| `get_dpos()` | 2026形式の入力から吸収原子の変位 `(dx, dy, dz)`（Å）を読み取ります。`Dpos` がなければ `None` を返します。 |
 | `render_input()` / `save(filename)` | 現在の入力本文を確認するか、ファイルに保存します。`save()` は保存先のパスを返します。 |
 | `FdmRun.run(input_file)` | 保存済みの入力ファイルを指定して FDMNES を起動します。 |
 

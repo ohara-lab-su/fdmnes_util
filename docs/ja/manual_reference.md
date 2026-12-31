@@ -34,6 +34,7 @@
 | `remove_block(keyword, *, old_rows=None)` | 削除するキーワード。可変長ブロックでは元のデータ行数を指定。 | 更新した `FdmInp`。 |
 | `set_radius(radius, *changes)` / `get_radius()` | 半径（Å）。追加の組は切替エネルギー（eV）と切替後の半径（Å）。 | 設定は更新した入力。取得は入力順のタプル、未指定なら None。 |
 | `set_dpos(dx, dy, dz)` | `Crystal` または `Molecule` にある吸収原子位置を基準とする、変位の有限な3成分（Å）。2026形式で `Dpos` を追加または置換し、構造節と吸収サイト指定を保持。 | 更新した同じ `FdmInp`。2026形式以外、または成分が有限の数値でなければ `ValueError`。 |
+| `get_dpos()` | 2026形式の入力で最後に指定された `Dpos` を読みます。 | 変位 `(dx, dy, dz)`（Å）。未指定なら `None`。2026形式以外や成分数が3以外のときは `ValueError`。 |
 | `render_input()` | — | str。編集中の入力本文。 |
 | `save(filename, *, overwrite=False)` | 保存先。終端の `End` がなければ自動で補う。既存ファイルを置き換える場合は `overwrite=True`。 | Path。そのまま `FdmRun.run()` に渡せる保存先。 |
 | `get_ispin()` | — | int。`Spin` または `Magnetism` があれば 2、なければ 1。 |
@@ -309,6 +310,12 @@ BAV レコードは年別リーダーが解析します。`FdmBav` は改訂行�
 | `__init__(filename)` | filename は BAV ログ。revision と year を取得。 | None |
 | `select_reader()` | — | 2016年以前は FdmBav2016、2017〜2021年は FdmBav2020、2026年11月5日版は FdmBav2026。その他の2022年以降の版は ValueError。 |
 | `get_scf_history()` | — | list[tuple[int, float \| None]]。2026年版のサイクル番号と全エネルギー（eV）。計算途中の未記録値は None。対応する履歴を読めない場合は空リスト。 |
+| `get_xas_conditions()` | 2026年11月5日版のログから解法、遷移項、準位と畳み込み条件を読みます。 | `green`、`dipole`、`quadrupole`（真偽値）と `cut`、`fermi`、`gamma_hole`、`convolution_cut`、`shift`（eV）の辞書。解法を特定できない場合や必要な準位・畳み込み条件がない場合は `ValueError`。 |
+| `get_xas_components()` | 同じ版のログで、各エネルギーの偏光別 XANES 表を読みます。 | `(energy, components)`。例えば `components["total"]["<xanes>"]` はログの単位での等方平均。四重極を含むときは `E1E1`、`E1E2`、`E2E2` も取得できます。表がない場合や列が途中で変わる場合は `ValueError`。 |
+| `select_ldos_shell(sites, atomic_number, radius)` (静的) | `sites` は `get_ldos_sites()` の戻り値。原子番号 Z が `atomic_number` で、吸収原子からの距離が 0 Å より大きく `radius`（Å）以下の原子を選びます。 | `(ia, site)` のリスト。距離の昇順、同じ距離ならクラスタ内の番号 `ia` の昇順。等価原子は展開しません。 |
+
+`cut` は準位とともに記録された値、`convolution_cut` は畳み込みに使った値です。
+`get_xas_conditions()` と `get_xas_components()` は、2016年形式と2020年形式のリーダーでは `NotImplementedError` を送出します。
 
 **使用例**
 
@@ -530,7 +537,8 @@ energy, mean_xas = AnalyzeFdmAverage().average(readers, "get_xas")
 
 | メソッドと引数の既定値 | 引数の意味 | 戻り値 |
 | --- | --- | --- |
-| `average(spectra, weights=None)` (静的) | spectra は同一格子の生または畳み込みリーダー、weights はスペクトルごとの相対重み（None なら等重み）。 | tuple[ndarray, ndarray]。エネルギー軸と第 1 吸収列の平均。 |
+| `average(spectra, weights=None)` (静的) | 同一格子の生・畳み込み XAS リーダー、または `(energy, intensity)` のタプルを並べます。配列は各1次元で単位をそろえます。`weights` は各スペクトルの相対重み。省略時は等重み。 | 共通のエネルギー軸と強度の平均。リーダーでは第1吸収列を使います。格子が一致しない場合や重みの和がゼロの場合は `ValueError`。 |
+| `transition_terms(log, raw, *, dipole=None, column="<xanes>", scale=1.0)` (静的) | 四重極を含む同じ計算の `FdmBav` と `FdmTxt`、比較用の双極子計算の `FdmTxt`（任意）、偏光列名、強度の換算係数。 | 吸収原子あたりの強度配列（3行 × エネルギー点数）。行の順は双極子項 `E1E1`、干渉項 `E1E2`、四重極項 `E2E2`。 |
 | `photon_energy(convolution, raw_xas, *, subtract_fermi=False, fermi_energy=None)` (静的) | convolution は FdmConv、raw_xas は吸収端を持つ FdmTxt。subtract_fermi が True の場合は fermi_energy（eV）も指定。 | tuple[ndarray, ndarray]。変換後の格子と畳み込み強度。 |
 | `fermi_relative_convolution(convolution, raw_xas)` (静的) | convolution は FdmConv、raw_xas はフェルミ値の取得元となる FdmTxt。 | tuple[ndarray, ndarray]。フェルミ値を引いた格子と強度。 |
 | `energy_reference(energy, raw_xas, *, input_is_photon, fermi)` (静的) | energy は変換前の格子、raw_xas は FdmTxt、input_is_photon は元の軸が光子エネルギーか、fermi は出力をフェルミ基準にするか。 | ndarray。変換後の格子（eV）。 |
@@ -546,6 +554,27 @@ from fdmnes_util.fdm_txt import FdmTxt
 conv, raw = FdmConv("Fe_conv.txt"), FdmTxt("Fe.txt")
 energy, intensity = AnalyzeFdmXas.photon_energy(conv, raw)
 ```
+
+**四重極を含む計算と双極子だけの計算を照合する**
+
+同じ構造・吸収サイト・計算法で遷移項だけを変えた2つの計算を用意します。
+`quad` と `dipole` はそれぞれの出力接頭辞です。生の断面積が Mb の場合、`scale=1000.0` で kb に換算します。
+
+```python
+from fdmnes_util.analyze_fdm_xas import AnalyzeFdmXas
+from fdmnes_util.fdm_bav import FdmBav
+from fdmnes_util.fdm_txt import FdmTxt
+
+log = FdmBav("quad_bav.txt")
+raw = FdmTxt("quad.txt")
+dipole = FdmTxt("dipole.txt")
+e1e1, e1e2, e2e2 = AnalyzeFdmXas.transition_terms(
+    log, raw, dipole=dipole, scale=1000.0
+)
+```
+
+`transition_terms()` は補間せずにエネルギー格子を確認し、3項の和を畳み込み前の全吸収と照合します。
+`dipole` を指定した場合は双極子項も別計算と照合します。必要な列がない場合、格子が異なる場合、強度が許容誤差を超えて異なる場合は `ValueError` を送出します。
 
 ## 描画
 

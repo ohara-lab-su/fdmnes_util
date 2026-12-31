@@ -25,7 +25,7 @@ class AnalyzeFdmXas:
         """各スペクトルの先頭の吸収強度列を平均する。
 
         Args:
-            spectra: 同じエネルギー格子でサンプリングされたスペクトルの並び。
+            spectra: 同じ格子のリーダー、または換算済みの (エネルギー, 強度) の並び。
             weights: スペクトルごとの相対重み。省略時は等重み。
 
         Returns:
@@ -38,9 +38,18 @@ class AnalyzeFdmXas:
         if not spectra:
             raise ValueError("No spectra")
 
-        energy = np.asarray(spectra[0].energy)
-        for spectrum in spectra[1:]:
-            if not np.array_equal(energy, spectrum.energy):
+        energy = None
+        intensities = []
+        for spectrum in spectra:
+            if isinstance(spectrum, tuple) and not hasattr(spectrum, "xas"):
+                axis, intensity = AnalyzeFdmXas._spectrum_arrays(*spectrum)
+            else:
+                axis = np.asarray(spectrum.energy)
+                intensity = spectrum.xas[:, 0]
+            intensities.append(intensity)
+            if energy is None:
+                energy = axis
+            elif not np.array_equal(energy, axis):
                 raise ValueError(
                     "Energy grids are different; interpolation not requested"
                 )
@@ -55,13 +64,43 @@ class AnalyzeFdmXas:
         if np.sum(weights) == 0:
             raise ValueError("Invalid weights")
 
-        intensities = []
-        for spectrum in spectra:
-            intensities.append(spectrum.xas[:, 0])
 
         values = np.stack(intensities)
         average = np.average(values, axis=0, weights=weights)
         return energy, average
+
+    @staticmethod
+    def transition_terms(log, raw, *, dipole=None, column="<xanes>", scale=1.0):
+        """BAV の遷移項を生 XAS の格子と照合し、吸収原子あたりに換算する。
+
+        Args:
+            log: 四重極を含む計算の FdmBav。
+            raw: 同じ計算の FdmTxt。
+            dipole: 同一構造の双極子計算の FdmTxt。指定時は E1E1 と照合する。
+            column: 共通の偏光列名。既定は等方平均。
+            scale: 出力の強度単位に掛ける係数。Mb から kb へは 1000。
+
+        Returns:
+            numpy.ndarray: E1E1、E1E2、E2E2 の順の三つの強度配列。
+        """
+        energy, components = log.get_xas_components()
+        signals = []
+        for term in ("E1E1", "E1E2", "E2E2"):
+            if column not in components.get(term, {}):
+                raise ValueError(f"{term} の {column} 列がありません: {log.path}")
+            signals.append(components[term][column])
+        terms = np.asarray(signals) * raw.xas_per_absorber(scale)
+        checks = [(terms.sum(axis=0), raw)]
+        if dipole is not None:
+            checks.append((terms[0], dipole))
+        # BAV の有効数字は6桁。補間前に同一格子で生出力と照合する。
+        for values, reader in checks:
+            if not np.array_equal(energy, reader.get_eng()):
+                raise ValueError(f"遷移項と XAS の格子が異なります: {reader.path}")
+            expected = reader.xas_per_absorber(reader.get_xas_by_name(column) * scale)
+            if not np.allclose(values, expected, rtol=2e-5, atol=1e-10 * abs(scale)):
+                raise ValueError(f"遷移項と XAS が一致しません: {reader.path}")
+        return terms
 
     @staticmethod
     def photon_energy(

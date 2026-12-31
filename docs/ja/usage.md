@@ -85,9 +85,11 @@ model = FdmInp("reference.inp", format_year=2026)
 model.set_filout("displaced")
 model.set_dpos(0.0, 0.0, 0.05)
 model.save("displaced.inp")
+saved = FdmInp("displaced.inp", format_year=2026)
+print(saved.get_dpos())
 ```
 
-この例は第3成分に 0.05 Å の変位を設定し、出力接頭辞と保存先を変位計算用に分けます。入力本文を文字列から開く場合は `FdmInp.from_text(text)` が2026形式を選びます。[FdmInp リファレンス](manual_reference.md)
+この例は第3成分に 0.05 Å の変位を設定し、出力接頭辞と保存先を変位計算用に分けます。保存した入力を読み直すと `(0.0, 0.0, 0.05)` が表示されます。`Dpos` がなければ `get_dpos()` は `None` を返します。入力本文を文字列から開く場合は `FdmInp.from_text(text)` が2026形式を選びます。[FdmInp リファレンス](manual_reference.md)
 
 ### ルチル TiO₂ の POSCAR から作成して実行する
 

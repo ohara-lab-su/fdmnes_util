@@ -38,6 +38,8 @@ Classes are organized by file format, with reading and writing operations for a 
 Class and module names follow Python naming conventions: for example, `FdmSd2016` is defined in `fdm_sd_2016.py`. The 2016 and 2020 formats have separate classes. The 2022 format will not be assumed to be identical to the 2020 format until actual output files have been compared.
 
 The version-specific BAV readers expose the calculation cluster. Classes such as `AnalyzeFdmXas` and `AnalyzeFdmAverage` handle numerical analysis. Plotting is handled by `PlotFdmXas` and `PlotFdmDos`. **Scripts call these classes rather than duplicating analysis formulas or plotting logic.**
+For logs from the November 5, 2026 revision, use `FdmBav.get_xas_conditions()` to check the calculation method and enabled transitions and `get_xas_components()` to read polarization-resolved intensities. For a calculation with quadrupole transitions, `AnalyzeFdmXas.transition_terms()` checks the sum of the dipole, interference and quadrupole terms against the raw XAS.
+
 ## Class library API
 
 Use these references to call the public classes in `src/fdmnes_util` directly from Python.
@@ -137,6 +139,7 @@ FdmRun().run(input_file)
 | `set_radius(radius)` | Set the cluster radius in ångströms. |
 | `set_green()` / `get_green()` | Call the setter without arguments to add `Green` and select multiple scattering. The getter reports whether `Green` is present. Omit the call in a new input to use the standard finite difference method. |
 | `set_dpos(dx, dy, dz)` | Set the three components of the absorbing atom's displacement in Å through `Dpos` (v0.1.12 or later, 2026 format). The absorbing site and structure section are preserved. |
+| `get_dpos()` | Read the absorber displacement `(dx, dy, dz)` in Å from a 2026-format input. Returns `None` when `Dpos` is absent. |
 | `render_input()` / `save(filename)` | Inspect the current input text or save it to a file. `save()` returns the saved path. |
 | `FdmRun.run(input_file)` | Launch FDMNES with the saved input file. |
 
