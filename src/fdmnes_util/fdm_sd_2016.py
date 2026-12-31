@@ -143,6 +143,7 @@ class FdmSd2016:
             raise ValueError("Incomplete SD file")
 
         self.header = lines[0].split()
+        self.columns = self.header  # 年別リーダー共通の列名。従来の header も保持する。
         found_orbital_header = False
         for token in self.header:
             if "n(" in token:

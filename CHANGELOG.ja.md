@@ -8,6 +8,20 @@
 
 変更履歴は日本語版を正本とし、英語版をその内容に揃えます。
 
+## v0.1.22 (2026-12-31)
+
+- `AnalyzeFdmXasLdos` で、同じ計算の畳み込み前後の XAS と吸収原子・近接原子の
+  LDOS を取得できます。元のエネルギー格子を保つ方法と、指定した格子に補間する方法を選べます。
+  <!-- K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- `compare_transitions()` は双極子だけの計算と四重極を含む計算の入力条件、多重度、
+  実行記録を照合し、補間前の格子で遷移項を検証します。`compare_convolutions()` で
+  有限差分法と Green 法の畳み込み結果も比較できます。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- 配布スクリプト4本で、エネルギー基準の変換、SD の列を照合した平均、XAS と LDOS の
+  読み出しを共通化し、生 XAS の再読み込みを減らしました。`PlotFdmXasLdos` で
+  表示区間と縦軸の評価区間を分け、複数の図の縦軸をそろえられます。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.1.21 (2026-12-31)
 
 - 2026年11月5日版の計算ログから、実際の計算法、エネルギー条件、偏光別の吸収強度を読み取れるようにしました。

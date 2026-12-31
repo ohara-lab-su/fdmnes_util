@@ -5,6 +5,7 @@ import argparse
 from pathlib import Path
 
 from fdmnes_util.plot.plot_fdm_xas_ldos import PlotFdmXasLdos
+from fdmnes_util.analyze_fdm_xas_ldos import AnalyzeFdmXasLdos
 from fdmnes_util.fdm_inp import FdmInp
 from fdmnes_util.util.dos_plot_workflow import DosPlotWorkflow
 from fdmnes_util.fdmfile import Fdmfile
@@ -53,7 +54,7 @@ def main(argv=None):
 
     prefix = inp_path.parent / filout
     sd_path = Path(f"{prefix}_sd{options.atom}.txt")
-    data = DosPlotWorkflow.read_xas_ldos(
+    data = AnalyzeFdmXasLdos.read_xas_ldos(
         inp,
         prefix,
         sd_path,

@@ -43,6 +43,12 @@ BAV の計算クラスタは年別の BAV リーダーで読み取ります。�
 
 2026年11月5日版の計算ログでは、`FdmBav.get_xas_conditions()` で計算法と遷移項を確認し、`get_xas_components()` で偏光別の強度を読み取れます。四重極を含む計算では `AnalyzeFdmXas.transition_terms()` が双極子項、干渉項、四重極項の和を畳み込み前の XAS と照合します。
 
+同じ計算の XAS と局所状態密度（LDOS）を調べるときは、`AnalyzeFdmXasLdos` に
+`FdmInp` を渡します。`center_sd` は計算ログと SD ファイルを照合して吸収原子を特定します。
+`spectra()` は各曲線の元のエネルギー格子を保ち、`on_grid()` は指定した格子に補間します。
+双極子だけの計算と四重極を含む計算を比べるときは、`compare_transitions()` で
+入力条件と実行記録を照合し、補間前の遷移項と比較用の曲線を取得できます。
+
 ## クラスライブラリ API
 
 `src/fdmnes_util` の公開クラスを Python から直接使うための資料です。
@@ -138,7 +144,7 @@ FdmRun().run(input_file)
 | `set_filout(prefix)` / `get_filout()` | 計算結果のファイル名に使う接頭辞を設定・取得します。 |
 | `set_absorber(index)` / `get_absorber()` | 構造節の1始まりの原子行番号で吸収サイトを指定します。複数サイトの取得には `get_absorbers()` を使います。 |
 | `set_z_absorber(atomic_numbers)` | 原子番号で吸収元素を指定します。例は Ti の `set_z_absorber(22)` です。 |
-| `set_quadrupole(enabled=True)` | 四重極寄与を有効にします。`False` で指定を取り除きます。 |
+| `set_quadrupole(enabled=True)` / `get_quadrupole()` | 四重極寄与を有効にします。`False` で指定を取り除きます。取得側は `Quadrupole` の有無を返します。 |
 | `set_edge(edge)` / `get_edge()` | K、L₃、L₂・L₃ などの吸収端を指定・取得します。 |
 | `set_range(emin, step, emax)` / `get_range()` | フェルミ準位を基準とする光電子エネルギーの範囲と刻み幅を eV 単位で設定・取得します。 |
 | `set_radius(radius)` | 計算に使うクラスタ半径を Å 単位で設定します。 |
@@ -220,8 +226,8 @@ SAE では、計算コードの接頭辞と操作名を組み合わせてツー�
 | [`FDplot_PDOS`](scripts/FDplot_PDOS.py) | 軌道別の PDOS と必要に応じて XAS を描画 | `DosPlotWorkflow`, `PlotFdmDos` |
 | [`FDplot_SCF`](scripts/FDplot_SCF.py) | SCF の全エネルギーの推移を描画 | `FdmBav` |
 | [`FDplot_SD`](scripts/FDplot_SD.py) | SD の軌道群や軌道射影を描画 | `FdmSd`, `PlotFdmDos` |
-| [`FDplot_XAS`](scripts/FDplot_XAS.py) | 生 XAS・畳み込み XAS を描画し、実測 XAS や LDOS も比較 | `FdmTxt`, `FdmConv`, `AnalyzeFdmAverage`, `PlotFdmXas` |
-| [`FDplot_XAS_LDOS`](scripts/FDplot_XAS_LDOS.py) | XAS と LDOS を同じ図に描画 | `FdmTxt`, `FdmConv`, `FdmSd`, `PlotFdmXasLdos` |
+| [`FDplot_XAS`](scripts/FDplot_XAS.py) | 生 XAS・畳み込み XAS を描画し、実測 XAS や LDOS も比較 | `FdmTxt`, `FdmConv`, `AnalyzeFdmAverage`, `AnalyzeFdmXas`, `PlotFdmXas` |
+| [`FDplot_XAS_LDOS`](scripts/FDplot_XAS_LDOS.py) | XAS と LDOS を同じ図に描画 | `AnalyzeFdmXasLdos`, `FdmTxt`, `FdmConv`, `FdmSd`, `PlotFdmXasLdos` |
 | [`FDplot_XASs`](scripts/FDplot_XASs.py) | 複数サイトの XAS を比較 | `FdmTxt`, `AnalyzeFdmXas`, `PlotFdmXas` |
 | [`FDrun`](scripts/FDrun.py) | 入力1件または既存のジョブ一覧で FDMNES を起動 | `FdmRun` |
 | [`FDvasp2fdm`](scripts/FDvasp2fdm.py) | POSCAR から FDMNES の構造節と計算入力を作成 | `VaspPoscar`, `FdmStructure`, `FdmInp` |
@@ -237,7 +243,7 @@ SAE では、計算コードの接頭辞と操作名を組み合わせてツー�
 | [`fdMulti_3`](scripts/fdMulti_3.py) | 3つの計算をフェルミ準位で揃えて比較 | `FdmTxt`, `FdmSd`, `PlotFdmDos` |
 | [`fdPDOS_XAS_av`](scripts/fdPDOS_XAS_av.py) | 複数サイトの PDOS と XAS を平均して描画 | `AnalyzeFdmAverage`, `FdmSd`, `PlotFdmAverage` |
 | [`fdXAS`](scripts/fdXAS.py) | 畳み込み XAS を描画 | `FdmConv`, `PlotFdmXas` |
-| [`fdXAS_LDOS`](scripts/fdXAS_LDOS.py) | 畳み込み前後の XANES と吸収原子の p-LDOS を描画 | `FdmBav`, `DosPlotWorkflow`, `PlotFdmXasLdos` |
+| [`fdXAS_LDOS`](scripts/fdXAS_LDOS.py) | 畳み込み前後の XANES と吸収原子の p-LDOS を描画 | `FdmBav`, `AnalyzeFdmXasLdos`, `PlotFdmXasLdos` |
 | [`fdXAS_specified`](scripts/fdXAS_specified.py) | フェルミ準位を基準に XAS を描画 | `FdmTxt`, `FdmConv`, `AnalyzeFdmXas`, `PlotFdmXas` |
 
 ## スクリプトの再構築
@@ -297,17 +303,20 @@ FDMNESのファイル形式を単位としてモジュールとクラスを分�
 
 ### 複数計算のPDOS平均化（v28）
 
-`fdPDOS_XAS_av.py` は複数のSDファイルを読み込み、エネルギー格子の一致を確認して軌道別PDOSを平均化する編集可能なサンプルです。SAE原本のXAS同時表示やエネルギー基準切り替えなどは未移植です。
+`fdPDOS_XAS_av.py` は複数のSDファイルを読み込み、エネルギー格子の一致を確認して軌道別PDOSを平均化する編集可能なサンプルです。v28 の時点では、SAE 原本の XAS 同時表示やエネルギー基準の切り替えは未移植でした。
 
 `fdMulti_3.py` のサンプルを追加しました。3つの独立した計算結果のLDOSを、それぞれのフェルミ準位を基準として比較します。
 
 ### v37: 平均XASの重ね合わせ
 
-`fdPDOS_XAS_av.py` の `--xas-files` に畳み込み後XAS、`--raw-xas-files` に畳み込み前XASを指定すると、両者の平均スペクトルを重ねて描画できます。異なるエネルギー格子は混用せず、別々に平均化します。SAE原本のエネルギー基準変換は未再現です。
+`fdPDOS_XAS_av.py` の `--xas-files` に畳み込み後XAS、`--raw-xas-files` に畳み込み前XASを指定すると、両者の平均スペクトルを重ねて描画できます。異なるエネルギー格子は混用せず、別々に平均化します。v37 の時点では、SAE 原本のエネルギー基準変換は未実装でした。
 
 ### v40: 平均PDOS/XASのエネルギー基準
 
-`fdPDOS_XAS_av.py` は `--input` と `--raw-xas-files` を指定すると、入力の光子エネルギーモードとXASの吸収端・フェルミ準位を使ってエネルギー軸を変換します。`--fermi` でフェルミ準位基準を選択します。`--energy-offset` は追加の補正です。
+SD ファイルを指定して `fdPDOS_XAS_av.py` のエネルギー軸を変換する場合は、
+`--input`、`--xas-files`、`--raw-xas-files` を併用します。SD と同じ順に各系列を
+同数指定します。入力の光子エネルギーモードと、読み込んだ先頭の生 XAS の吸収端・
+フェルミ準位を使います。`--fermi` でフェルミ準位基準を選択し、`--energy-offset` で追加の補正を行います。
 
 ## 作者
 

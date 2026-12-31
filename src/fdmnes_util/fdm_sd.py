@@ -184,6 +184,11 @@ class FdmSd:
         """直接呼び出された取得メソッドが共有する年別リーダーを返す。"""
         return self.select_reader()
 
+    @property
+    def columns(self):
+        """エネルギーを含む全列名を出力順で返す。"""
+        return self._reader.columns
+
     def get_densities(self):
         """出力順の密度列を返す。"""
         return self._reader.get_densities()

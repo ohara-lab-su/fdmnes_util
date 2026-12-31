@@ -40,6 +40,14 @@ Class and module names follow Python naming conventions: for example, `FdmSd2016
 The version-specific BAV readers expose the calculation cluster. Classes such as `AnalyzeFdmXas` and `AnalyzeFdmAverage` handle numerical analysis. Plotting is handled by `PlotFdmXas` and `PlotFdmDos`. **Scripts call these classes rather than duplicating analysis formulas or plotting logic.**
 For logs from the November 5, 2026 revision, use `FdmBav.get_xas_conditions()` to check the calculation method and enabled transitions and `get_xas_components()` to read polarization-resolved intensities. For a calculation with quadrupole transitions, `AnalyzeFdmXas.transition_terms()` checks the sum of the dipole, interference and quadrupole terms against the raw XAS.
 
+Pass a `FdmInp` instance to `AnalyzeFdmXasLdos` to compare XAS and local
+density of states (LDOS) from the same run. The `center_sd` property identifies
+the absorber by matching the run log to the SD files. Use `spectra()` to keep
+the original grids or `on_grid()` to interpolate onto a grid you choose.
+For dipole-only and quadrupole-enabled runs, `compare_transitions()` checks
+the inputs and logs and returns the original transition terms alongside the
+curves for comparison.
+
 ## Class library API
 
 Use these references to call the public classes in `src/fdmnes_util` directly from Python.
@@ -133,7 +141,7 @@ FdmRun().run(input_file)
 | `set_filout(prefix)` / `get_filout()` | Set or read the prefix used for calculation output files. |
 | `set_absorber(index)` / `get_absorber()` | Select an absorbing site by its one-based atom row in the structure. Use `get_absorbers()` to read multiple sites. |
 | `set_z_absorber(atomic_numbers)` | Select absorbing elements by atomic number. For Ti, use `set_z_absorber(22)`. |
-| `set_quadrupole(enabled=True)` | Include quadrupole contributions. Pass `False` to remove the keyword. |
+| `set_quadrupole(enabled=True)` / `get_quadrupole()` | Include quadrupole contributions. Pass `False` to remove the keyword. The getter reports whether `Quadrupole` is present. |
 | `set_edge(edge)` / `get_edge()` | Set or read the absorption edge, such as K, L₃, or L₂ and L₃ together. |
 | `set_range(emin, step, emax)` / `get_range()` | Set or read the photoelectron energy limits and step in eV relative to the Fermi level. |
 | `set_radius(radius)` | Set the cluster radius in ångströms. |
@@ -215,8 +223,8 @@ Run `fdmnes_util install script` to copy all 34 scripts. To copy one script, use
 | [`FDplot_PDOS`](scripts/FDplot_PDOS.py) | Plot orbital-resolved PDOS with optional XAS | `DosPlotWorkflow`, `PlotFdmDos` |
 | [`FDplot_SCF`](scripts/FDplot_SCF.py) | Plot total energy over SCF cycles | `FdmBav` |
 | [`FDplot_SD`](scripts/FDplot_SD.py) | Plot an orbital group or projection from SD output | `FdmSd`, `PlotFdmDos` |
-| [`FDplot_XAS`](scripts/FDplot_XAS.py) | Plot raw and convolved XAS with optional measured XAS or LDOS | `FdmTxt`, `FdmConv`, `AnalyzeFdmAverage`, `PlotFdmXas` |
-| [`FDplot_XAS_LDOS`](scripts/FDplot_XAS_LDOS.py) | Plot XAS and LDOS in one figure | `FdmTxt`, `FdmConv`, `FdmSd`, `PlotFdmXasLdos` |
+| [`FDplot_XAS`](scripts/FDplot_XAS.py) | Plot raw and convolved XAS with optional measured XAS or LDOS | `FdmTxt`, `FdmConv`, `AnalyzeFdmAverage`, `AnalyzeFdmXas`, `PlotFdmXas` |
+| [`FDplot_XAS_LDOS`](scripts/FDplot_XAS_LDOS.py) | Plot XAS and LDOS in one figure | `AnalyzeFdmXasLdos`, `FdmTxt`, `FdmConv`, `FdmSd`, `PlotFdmXasLdos` |
 | [`FDplot_XASs`](scripts/FDplot_XASs.py) | Compare XAS spectra across sites | `FdmTxt`, `AnalyzeFdmXas`, `PlotFdmXas` |
 | [`FDrun`](scripts/FDrun.py) | Run FDMNES with one input or an existing job list | `FdmRun` |
 | [`FDvasp2fdm`](scripts/FDvasp2fdm.py) | Create an FDMNES structure section and input from POSCAR | `VaspPoscar`, `FdmStructure`, `FdmInp` |
@@ -232,7 +240,7 @@ Run `fdmnes_util install script` to copy all 34 scripts. To copy one script, use
 | [`fdMulti_3`](scripts/fdMulti_3.py) | Compare three calculations aligned at the Fermi level | `FdmTxt`, `FdmSd`, `PlotFdmDos` |
 | [`fdPDOS_XAS_av`](scripts/fdPDOS_XAS_av.py) | Plot site-averaged PDOS and XAS | `AnalyzeFdmAverage`, `FdmSd`, `PlotFdmAverage` |
 | [`fdXAS`](scripts/fdXAS.py) | Plot convolved XAS | `FdmConv`, `PlotFdmXas` |
-| [`fdXAS_LDOS`](scripts/fdXAS_LDOS.py) | Plot XANES before and after convolution with absorber p-LDOS | `FdmBav`, `DosPlotWorkflow`, `PlotFdmXasLdos` |
+| [`fdXAS_LDOS`](scripts/fdXAS_LDOS.py) | Plot XANES before and after convolution with absorber p-LDOS | `FdmBav`, `AnalyzeFdmXasLdos`, `PlotFdmXasLdos` |
 | [`fdXAS_specified`](scripts/fdXAS_specified.py) | Plot XAS relative to the Fermi level | `FdmTxt`, `FdmConv`, `AnalyzeFdmXas`, `PlotFdmXas` |
 
 ## Rebuilding the original scripts
@@ -285,17 +293,22 @@ Added `FDcif2fdm.py`. The original SAE script reads CIF but only prints `bug ver
 
 ### Averaging PDOS across calculations (v28)
 
-The editable `fdPDOS_XAS_av.py` example averages orbital PDOS across SD files after validating matching energy grids. The original SAE options for XAS overlay and energy-reference switching remain to be ported.
+The editable `fdPDOS_XAS_av.py` example averages orbital PDOS across SD files after validating matching energy grids. At v28, the SAE options for overlaying XAS and switching the energy reference were still unavailable.
 
 Added the editable `fdMulti_3.py` example for comparing LDOS from three independent calculations aligned to their respective Fermi levels.
 
 ### v37: Averaged XAS overlay
 
-In `fdPDOS_XAS_av.py`, use `--xas-files` for convolved XAS and `--raw-xas-files` for unbroadened XAS to overlay both averaged spectra. Each family is averaged on its own energy grid. SAE energy-reference conversion is not yet reproduced.
+In `fdPDOS_XAS_av.py`, use `--xas-files` for convolved XAS and `--raw-xas-files` for unbroadened XAS to overlay both averaged spectra. Each family is averaged on its own energy grid. At v37, the SAE energy conversion was still unavailable.
 
 ### v40: averaged PDOS/XAS energy reference
 
-The editable `fdPDOS_XAS_av.py` example accepts `--input` and `--raw-xas-files` to determine the energy reference from the FDMNES input mode and the raw XAS edge/Fermi metadata. Use `--fermi` for a Fermi-relative axis. `--energy-offset` remains an additional correction.
+When supplying SD files to `fdPDOS_XAS_av.py`, use `--input`, `--xas-files`
+and `--raw-xas-files` together for energy conversion. Supply one file per SD
+file in each series, in the same order. The script uses the input energy mode
+and the edge and Fermi energies from the first raw spectrum already read.
+Use `--fermi` for a Fermi-relative axis and `--energy-offset` for an
+additional shift.
 
 ## Author
 

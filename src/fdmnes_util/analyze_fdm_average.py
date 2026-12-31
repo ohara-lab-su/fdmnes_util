@@ -49,6 +49,17 @@ class AnalyzeFdmAverage:
         )
         return energy_shift, absolute_fermi
 
+    def average_sd(self, readers, *, divisor=None):
+        """同じ列順の SD 全列を平均し、列名・エネルギー・密度と積分値を返す。"""
+        readers = list(readers)
+        if not readers:
+            raise ValueError("At least one calculation is required")
+        columns = readers[0].columns
+        if any(reader.columns != columns for reader in readers[1:]):
+            raise ValueError("SD column labels differ between absorbing sites")
+        grid, densities = self.average(readers, "get_densities", divisor=divisor)
+        return columns, grid, densities
+
     def average(self, readers, value_method, *, divisor=None, **kwargs):
         """共通のエネルギー軸と指定データの算術平均を返す。
 

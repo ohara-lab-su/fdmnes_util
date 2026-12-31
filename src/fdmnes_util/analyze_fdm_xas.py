@@ -70,6 +70,65 @@ class AnalyzeFdmXas:
         return energy, average
 
     @staticmethod
+    def check_multiplicities(weights, *, sites, atoms):
+        """独立サイトごとの等価原子数とセル内の対象原子の総数を照合する。"""
+        counts = tuple(weights)
+        if len(counts) != sites or not counts or any(n < 1 or not float(n).is_integer() for n in counts):
+            raise ValueError(f"Invalid multiplicities for {sites} sites: {counts}")
+        if sum(counts) != atoms:
+            raise ValueError(f"Expected {atoms} equivalent atoms, got {sum(counts)}")
+
+    @staticmethod
+    def comparison_conditions(inp, *, green, quadrupole=False):
+        """解法と四重極指定を確認し、出力名とこの二項目以外の入力条件を返す。
+
+        2026年形式の入力を比較する。Dpos は Å 単位の数値で比較し、
+        その他の記録は入力順を含めて各キーワード内で保持する。
+        """
+        if inp.get_green() != green or inp.get_quadrupole() != quadrupole:
+            raise ValueError(f"解法または四重極指定が異なります: {inp.path}")
+        conditions = inp.tags.copy()
+        for key in ("filout", "green", "quadrupole"):
+            conditions.pop(key, None)
+        if "dpos" in conditions:
+            conditions["dpos"] = inp.get_dpos()
+        return conditions
+
+    @staticmethod
+    def execution_conditions(log, *, green, quadrupole=False):
+        """BAV の解法と双極子・四重極の有無を照合し、準位と畳み込み条件を返す。"""
+        settings = log.get_xas_conditions()
+        if settings.pop("green") != green or not settings.pop("dipole"):
+            raise ValueError(f"解法または双極子の指定が異なります: {log.path}")
+        if settings.pop("quadrupole") != quadrupole:
+            raise ValueError(f"四重極の実行記録が異なります: {log.path}")
+        return settings
+
+    @staticmethod
+    def polarization_components(log, raw, *, scale=1.0):
+        """直交3方向の等重み平均を生の等方 XAS と照合し、吸収原子あたりに換算する。
+
+        戻り値は BAV の原格子と (100), (010), (001) 順の3列。scale は Mb から kb なら 1000。
+        """
+        energy, spectra = log.get_xas_components()
+        total = spectra["total"]
+        components = np.column_stack([total[key] for key in ("(100)", "(010)", "(001)")])
+        components *= raw.xas_per_absorber(scale)
+        AnalyzeFdmXas._check_components(
+            energy, components.mean(axis=1), raw, "<xanes>", scale, atol=1e-9,
+        )
+        return energy, components
+
+    @staticmethod
+    def _check_components(energy, values, reader, column, scale, *, atol):
+        """BAV は有効数字6桁。補間前の原格子と吸収原子あたりの強度を照合する。"""
+        if not np.array_equal(energy, reader.get_eng()):
+            raise ValueError(f"BAV と XAS の格子が異なります: {reader.path}")
+        expected = reader.xas_per_absorber(reader.get_xas_by_name(column) * scale)
+        if not np.allclose(values, expected, rtol=2e-5, atol=atol * abs(scale)):
+            raise ValueError(f"BAV の成分と生 XAS が一致しません: {reader.path}")
+
+    @staticmethod
     def transition_terms(log, raw, *, dipole=None, column="<xanes>", scale=1.0):
         """BAV の遷移項を生 XAS の格子と照合し、吸収原子あたりに換算する。
 
@@ -93,13 +152,8 @@ class AnalyzeFdmXas:
         checks = [(terms.sum(axis=0), raw)]
         if dipole is not None:
             checks.append((terms[0], dipole))
-        # BAV の有効数字は6桁。補間前に同一格子で生出力と照合する。
         for values, reader in checks:
-            if not np.array_equal(energy, reader.get_eng()):
-                raise ValueError(f"遷移項と XAS の格子が異なります: {reader.path}")
-            expected = reader.xas_per_absorber(reader.get_xas_by_name(column) * scale)
-            if not np.allclose(values, expected, rtol=2e-5, atol=1e-10 * abs(scale)):
-                raise ValueError(f"遷移項と XAS が一致しません: {reader.path}")
+            AnalyzeFdmXas._check_components(energy, values, reader, column, scale, atol=1e-10)
         return terms
 
     @staticmethod
@@ -294,6 +348,32 @@ class AnalyzeFdmXas:
             raise ValueError(f"Unknown bounds policy: {bounds}")
         return np.interp(target, x, y)
 
+    @classmethod
+    def xas_curves(
+        cls, raw, conv, *, raw_column=None, shift=0.0, per_absorber=False,
+        scale=1.0, grid=None, bounds="raise",
+    ):
+        """生・畳み込み XAS をそれぞれの格子で換算し、二つの (軸, 強度) を返す。
+
+        raw_column を省略した場合の生曲線は None。各軸を shift eV 移した後、
+        grid 指定時だけ interpolate で補間する。scale は Mb から kb なら 1000。
+        """
+        def curve(reader, values):
+            energy = reader.get_eng() + shift
+            if grid is not None:
+                values = cls.interpolate(energy, values, grid, bounds=bounds)
+                energy = np.asarray(grid, dtype=float)
+            if per_absorber:
+                values = raw.xas_per_absorber(values)
+            if scale != 1.0:
+                values = values * scale
+            return energy, values
+
+        before = None
+        if raw_column is not None:
+            before = curve(raw, raw.get_xas_by_name(raw_column))
+        return before, curve(conv, conv.get_xas())
+
     @staticmethod
     def main_peak(energy, signal, limits):
         """指定閉区間で強度が最大の点のエネルギーと強度を返す。同値なら先頭を取る。"""
@@ -306,11 +386,38 @@ class AnalyzeFdmXas:
         return float(x[index]), float(y[index])
 
     @staticmethod
-    def normalize_peak(energy, signal, limits):
-        """指定区間の主峰を 1 として全域の強度を返す。エネルギー軸は移動しない。"""
+    def normalize_peak(energy, signal, limits=None):
+        """指定区間（省略時は全域）の主峰を 1 とし、エネルギー軸を保つ。"""
+        if limits is None:
+            limits = (-np.inf, np.inf)
         _, height = AnalyzeFdmXas.main_peak(energy, signal, limits)
         return divide_intensity(
             np.asarray(signal, dtype=float),
             height,
             error=f"No positive peak in {limits}",
         )
+
+    @staticmethod
+    def shift_curves(curves, input_file, raw, fermi):
+        """計算 XAS のメタデータに基づいて各曲線のエネルギー格子を移動する。
+
+        Args:
+            curves: エネルギー、強度、ラベルの組の並び。
+            input_file: 計算条件とエネルギー基準を読む FdmInp。
+            raw: 吸収端とフェルミエネルギーを保持する生 XAS リーダー。
+            fermi: True の場合はフェルミ準位基準、False の場合は光子エネルギー基準。
+
+        Returns:
+            list[tuple]: 指定されたエネルギー基準での曲線の並び。
+        """
+        input_is_photon = input_file.get_energygpho()
+        shifted = []
+        for grid, intensity, label in curves:
+            energy = AnalyzeFdmXas.energy_reference(
+                grid,
+                raw,
+                input_is_photon=input_is_photon,
+                fermi=fermi,
+            )
+            shifted.append((energy, intensity, label))
+        return shifted

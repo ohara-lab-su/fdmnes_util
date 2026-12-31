@@ -14,7 +14,7 @@
 
 入力には改訂行がないため、`FdmInp(filename, format_year=2026)` で拡張形式を選びます。既定は2016です。`get_absorbers()` はサイト番号のリスト、`get_calculations()` は（ファイル名、重み、シフト、カットオフ）のリストを返します。`FdmInp.write(..., format_year=2026)` では `absorber=[1, 2]`、`density_complex=True`、`lmax_dosout=3` を指定できます。`FdmInp.write_convolution(filename, calculations, *, output, format_year=2026, header=False, energy_step=None, per_atom=False)` で複数サイトの畳み込み入力を作れます。`calculations` は生 XAS のファイル名・重み・シフト（eV）の組です。
 
-設定メソッドと `get_range()`、`get_edge()`、`get_radius()`、`get_green()`、`get_spgroup()` を使うときは `format_year=2026` を選びます。
+設定メソッドと `get_range()`、`get_edge()`、`get_radius()`、`get_green()`、`get_quadrupole()`、`get_spgroup()` を使うときは `format_year=2026` を選びます。
 
 | メソッドと引数の既定値 | 引数の意味 | 戻り値 |
 | --- | --- | --- |
@@ -28,6 +28,7 @@
 | `set_absorber(absorber)` / `get_absorber()` / `get_absorbers()` | 構造節の1始まりの原子行番号、または番号の並び。 | 設定は更新した入力。取得は先頭の番号、または全番号のリスト。 |
 | `set_filout(prefix)` / `get_filout()` | 出力ファイルの接頭辞。相対パスは実行時の作業ディレクトリを基準とする。 | 設定は更新した入力。取得は指定された接頭辞、未指定なら空文字列。 |
 | `set_green()` / `get_green()` | `Green` を指定してマフィンティンポテンシャルによる多重散乱法を選ぶ。 | 設定は更新した入力。取得は `Green` の有無。 |
+| `get_quadrupole()` | 2026年形式の入力で有効な `Quadrupole` 指定を調べます。 | bool。指定があれば `True`。 |
 | `set_convolution(enabled=True)` / `get_convolution()` | アークタンジェントモデルによるスペクトルの幅付け。 | 設定は更新した入力。取得は指定の有無。 |
 | `set_spgroup(space_group)` / `get_spgroup()` | 非等価原子行を展開する空間群の完全な記号または番号。 | 設定は更新した入力。取得は入力表記、未指定なら空文字列。 |
 | `set_block(keyword, *rows, old_rows=None)` | 既存の呼び出しとの互換用。引数は `set_keyword()` と同じ。 | 更新した `FdmInp`。 |
@@ -224,6 +225,7 @@ SD ファイルの形式を選択し、対応するリーダーを作ります�
 | --- | --- | --- |
 | `__init__(filename, *, format_year, ispin=1, weight=None)` | filename は SD ファイル、format_year は 2016、2020、2026、または列名で判定する場合は None、ispin は 2016 形式のスピン数、weight は密度・積分列の除数（None なら除算なし）。 | None |
 | `select_reader()` | — | FdmSd2016、FdmSd2020、または FdmSd2026。 |
+| `columns` | 読み取り専用の属性。 | エネルギー列を含む出力順の列名。2016年形式の `header` も引き続き使えます。 |
 | `format_from_bav(filename)` (静的) | filename は同じ計算の BAV ファイル。改訂年から推定する従来のメソッド。 | int。2016 または 2020。未検証のリビジョンでは ValueError。 |
 | `write_table(filename, columns, grid, densities)` (静的) | filename は保存先、columns はエネルギー列から始まる列名、grid は一次元のエネルギー軸、densities はエネルギー列を除く二次元の値。 | None。SD 表を保存。 |
 
@@ -312,6 +314,7 @@ BAV レコードは年別リーダーが解析します。`FdmBav` は改訂行�
 | `get_scf_history()` | — | list[tuple[int, float \| None]]。2026年版のサイクル番号と全エネルギー（eV）。計算途中の未記録値は None。対応する履歴を読めない場合は空リスト。 |
 | `get_xas_conditions()` | 2026年11月5日版のログから解法、遷移項、準位と畳み込み条件を読みます。 | `green`、`dipole`、`quadrupole`（真偽値）と `cut`、`fermi`、`gamma_hole`、`convolution_cut`、`shift`（eV）の辞書。解法を特定できない場合や必要な準位・畳み込み条件がない場合は `ValueError`。 |
 | `get_xas_components()` | 同じ版のログで、各エネルギーの偏光別 XANES 表を読みます。 | `(energy, components)`。例えば `components["total"]["<xanes>"]` はログの単位での等方平均。四重極を含むときは `E1E1`、`E1E2`、`E2E2` も取得できます。表がない場合や列が途中で変わる場合は `ValueError`。 |
+| `select_ldos_center(sites, *, ia=None)` | `get_ldos_sites()` の結果と任意のクラスタ内番号。 | 距離 0 Å の原子の辞書。指定番号が中心でなければ `None`。番号を省いて一意に決まらない場合は `ValueError`。 |
 | `select_ldos_shell(sites, atomic_number, radius)` (静的) | `sites` は `get_ldos_sites()` の戻り値。原子番号 Z が `atomic_number` で、吸収原子からの距離が 0 Å より大きく `radius`（Å）以下の原子を選びます。 | `(ia, site)` のリスト。距離の昇順、同じ距離ならクラスタ内の番号 `ia` の昇順。等価原子は展開しません。 |
 
 `cut` は準位とともに記録された値、`convolution_cut` は畳み込みに使った値です。
@@ -518,6 +521,7 @@ output = structure.write("Fe.fdmnes")
 | --- | --- | --- |
 | `energy_reference(input_file, spectrum, fermi=False)` | input_file は FdmInp、spectrum はヘッダを持つ FdmTxt、fermi はフェルミ基準の指定（False なら光子エネルギー基準）。 | tuple[float, float]。軸の移動量と光子エネルギー基準のフェルミ位置（eV）。 |
 | `average(readers, value_method, *, divisor=None, **kwargs)` | readers は空でないリーダーの並び、value_method は取得メソッド名、divisor は正の除数（None ならリーダー数）、kwargs は取得メソッドへの引数。エネルギー格子の許容誤差は 1e-8 eV。 | tuple[ndarray, ndarray]。共通格子と指定値の合計を除数で割った配列。 |
+| `average_sd(readers, *, divisor=None)` | 列名・列順・エネルギー格子の一致する SD リーダー。省略時の除数は件数。 | 列名、共通格子、密度と積分値の平均。 |
 
 **使用例**
 
@@ -539,6 +543,10 @@ energy, mean_xas = AnalyzeFdmAverage().average(readers, "get_xas")
 | --- | --- | --- |
 | `average(spectra, weights=None)` (静的) | 同一格子の生・畳み込み XAS リーダー、または `(energy, intensity)` のタプルを並べます。配列は各1次元で単位をそろえます。`weights` は各スペクトルの相対重み。省略時は等重み。 | 共通のエネルギー軸と強度の平均。リーダーでは第1吸収列を使います。格子が一致しない場合や重みの和がゼロの場合は `ValueError`。 |
 | `transition_terms(log, raw, *, dipole=None, column="<xanes>", scale=1.0)` (静的) | 四重極を含む同じ計算の `FdmBav` と `FdmTxt`、比較用の双極子計算の `FdmTxt`（任意）、偏光列名、強度の換算係数。 | 吸収原子あたりの強度配列（3行 × エネルギー点数）。行の順は双極子項 `E1E1`、干渉項 `E1E2`、四重極項 `E2E2`。 |
+| `polarization_components(log, raw, *, scale=1.0)` | 直交3方向の平均を生 XAS の等方成分と照合。 | 元の格子と吸収原子あたりの強度3列。順に (100)、(010)、(001)。 |
+| `xas_curves(raw, conv, *, raw_column=None, shift=0.0, per_absorber=False, scale=1.0, grid=None, bounds="raise")` | 軸を移動し、格子を指定した場合だけ補間。 | 生と畳み込みの各（軸、強度）。生の列を省くと最初の値は `None`。 |
+| `shift_curves(curves, input_file, raw, fermi)` | 入力と生 XAS から軸を変換。 | 強度とラベルを保った（軸、強度、ラベル）のリスト。 |
+| `normalize_peak(energy, signal, limits=None)` | 閉区間を指定。省略時は全域。 | 区間内の最大強度を 1 とした全域の強度。 |
 | `photon_energy(convolution, raw_xas, *, subtract_fermi=False, fermi_energy=None)` (静的) | convolution は FdmConv、raw_xas は吸収端を持つ FdmTxt。subtract_fermi が True の場合は fermi_energy（eV）も指定。 | tuple[ndarray, ndarray]。変換後の格子と畳み込み強度。 |
 | `fermi_relative_convolution(convolution, raw_xas)` (静的) | convolution は FdmConv、raw_xas はフェルミ値の取得元となる FdmTxt。 | tuple[ndarray, ndarray]。フェルミ値を引いた格子と強度。 |
 | `energy_reference(energy, raw_xas, *, input_is_photon, fermi)` (静的) | energy は変換前の格子、raw_xas は FdmTxt、input_is_photon は元の軸が光子エネルギーか、fermi は出力をフェルミ基準にするか。 | ndarray。変換後の格子（eV）。 |
@@ -575,6 +583,69 @@ e1e1, e1e2, e2e2 = AnalyzeFdmXas.transition_terms(
 
 `transition_terms()` は補間せずにエネルギー格子を確認し、3項の和を畳み込み前の全吸収と照合します。
 `dipole` を指定した場合は双極子項も別計算と照合します。必要な列がない場合、格子が異なる場合、強度が許容誤差を超えて異なる場合は `ValueError` を送出します。
+
+### `AnalyzeFdmXasLdos`
+
+同じ吸収サイトの XAS と局所状態密度（LDOS）を比較します。次の例では、2026年11月5日版の
+単一サイト計算で `Density_all` を指定し、入力の隣に `Filout` に対応する
+生 XAS、畳み込み XAS、BAV、SD 一式があるものとします。
+
+```python
+from fdmnes_util.analyze_fdm_xas_ldos import AnalyzeFdmXasLdos
+from fdmnes_util.fdm_inp import FdmInp
+
+run = AnalyzeFdmXasLdos(FdmInp("read_pdb.inp", format_year=2026))
+data = run.spectra(run.center_sd, fermi=True, raw_column="<xanes>", per_absorber=True)
+raw_energy, raw_xas = data.raw
+conv_energy, conv_xas = data.convolved
+dos_energy, p_ldos = data.dos_energy, data.sd.get_ldos(l="p")
+```
+
+`center_sd` は BAV の終了記録と SD 一式を確認して、クラスタの原点にある原子の
+SD リーダーを返します。入力の `Absorber` は元構造の原子行、ログの `ia` は対称化した
+クラスタ内の番号です。指定する SD ファイル（`*_sdN.txt` の `N`）が決まっている場合は
+`read_xas_ldos()` にそのパスを渡します。従来の `DosPlotWorkflow.read_xas_ldos()` も
+同じ処理を呼びます。
+
+`spectra()` の戻り値 `XasLdosData` では、`raw` と `convolved` がそれぞれ
+（エネルギー、強度）の組です。LDOS には `dos_energy` を使います。`fermi=True` で
+フェルミ準位基準を選びます。準位が未記録の場合は `has_efermi` が偽になるので、
+フェルミ準位の線は描きません。`per_absorber` と `scale` は XAS の強度にだけ作用します。
+
+| 操作 | 設定と戻り値 |
+| --- | --- |
+| `AnalyzeFdmXasLdos(inp, prefix=None, *, multiplicity=1)` | `prefix` を省くと、入力のあるディレクトリを基準に `Filout` を解決します。多重度は正の整数です。 |
+| `from_case()` / `check_inputs()` | 前者は出力名、変位（Å）、指定した半径・吸収原子行・等価行を照合してインスタンスを返します。後者は解法・四重極指定を個別に確認し、共通条件と多重度を照合します。 |
+| `check_output()` / `checked_convolution()` | 前者は終了記録と指定条件を照合します。後者は周囲の SD と出力の更新時刻も確認し、光子エネルギーと畳み込み強度を返します。 |
+| `ldos_curves()` / `orbital_components()` | 前者は吸収原子と指定した近接原子の曲線を名前別に返します。後者は射影成分の和を同じ軌道群の密度と照合します。 |
+| `site_spectra()` | 相対軸の計算から光子軸の XAS、LDOS と多重度を持つ `SiteSpectra` を返します。多重度は強度に掛けません。`on_raw_grid(columns)` で選んだ曲線を生 XAS の格子にそろえます。 |
+| `on_grid()` | 軸を `shift` eV 移して補間し、畳み込み後、畳み込み前、指定した LDOS の順に各行を返します。XAS は吸収原子あたりです。範囲外の補間は既定で `ValueError` になります。 |
+| `compare_convolutions(green)` | 有限差分法と Green 法の入力を照合し、各計算の光子軸と畳み込み強度、吸収端、多重度を辞書で返します。補間も規格化も行いません。 |
+
+**双極子計算と四重極を含む計算の比較**
+
+相対軸を使い、生 XAS と畳み込み XAS の格子が一致する有限差分法の計算を2件用意します。
+`dipole.inp` と `quad.inp` では `Filout` と `Quadrupole` の指定だけを変えます。
+
+```python
+from fdmnes_util.analyze_fdm_xas_ldos import AnalyzeFdmXasLdos
+from fdmnes_util.fdm_inp import FdmInp
+
+dipole = AnalyzeFdmXasLdos(FdmInp("dipole.inp", format_year=2026))
+total = AnalyzeFdmXasLdos(FdmInp("quad.inp", format_year=2026))
+grid = total.raw.get_eng()
+result = dipole.compare_transitions(
+    total, grid=grid, shift=0.0, edge=total.raw.get_eedge()
+)
+e1e1, e1e2, e2e2 = result["terms"]
+conv_total, raw_total = result["total"]
+```
+
+`compare_transitions()` は入力と実行条件を照合し、補間前に遷移項の和と全吸収、
+双極子項と独立の双極子計算を検証します。`terms` は `energy` 上の3行です。
+`dipole` と `total` は指定格子上の各2行で、畳み込み後、畳み込み前の順です。
+`total` は四重極を含む全吸収です。条件や強度が一致しない場合は `ValueError`、
+終了記録がない場合はその派生例外 `IncompleteCase` が発生します。
 
 ## 描画
 
@@ -640,6 +711,9 @@ XAS と軌道別 LDOS を組み合わせて表示します。
 | メソッドと引数の既定値 | 引数の意味 | 戻り値 |
 | --- | --- | --- |
 | `plot(xas, orbital_spectra, output, *, fermi_position=None, fermi=False)` | xas は (energy, intensity)、orbital_spectra は (orbital, energy, LDOS) の並び、output は保存先。fermi_position は縦線、fermi は軸がフェルミ基準かを指定。 | Path。XAS と軌道別 LDOS の図の保存先。 |
+| `spectral_window(energy, signal, limits, *, origin=0.0)` | エネルギーから原点を引き、閉区間を指定。 | 表示区間内の軸と強度。 |
+| `set_spectral_ylim(axis, scale_range, *, keep_shared=False)` | 評価区間の正の最大強度に 5% の余白を加えます。 | 軸の範囲だけを変更します。`keep_shared=True` なら手動設定済みの共有軸の上限を縮めません。 |
+| `share_spectral_ylim(axes)` | 複数の Matplotlib の座標軸。 | 全パネルを含む縦軸範囲を各パネルに適用します。 |
 | `plot_experiment_ldos(*, calculated_energy, calculated_absorption, raw_energy, raw_absorption, observed_energy, observed_absorption, ldos_energy, ldos_density, fermi_energy, output, xmin=None, xmax=None)` | calculated_energy・calculated_absorption は畳み込み XAS の軸と強度、raw_energy・raw_absorption は生 XAS、observed_energy・observed_absorption は実験、ldos_energy・ldos_density は LDOS の軸と値。fermi_energy は図に用いるフェルミ位置、output は保存先、xmin・xmax はエネルギー範囲。 | Path。XAS・実験・LDOS の二段図の保存先。 |
 
 **使用例**

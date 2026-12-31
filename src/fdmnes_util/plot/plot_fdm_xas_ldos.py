@@ -205,12 +205,33 @@ class PlotFdmXasLdos(_PlotFigure):
         axis.ticklabel_format(axis="x", useOffset=False, style="plain")
 
     @staticmethod
-    def set_spectral_ylim(axis, scale_range):
+    def share_spectral_ylim(axes):
+        """各パネルで評価した表示範囲の和集合を全パネルに適用する。"""
+        axes = list(axes)
+        lower, upper = zip(*(axis.get_ylim() for axis in axes))
+        for axis in axes:
+            axis.set_ylim(min(lower), max(upper))
+
+    @staticmethod
+    def spectral_window(energy, signal, limits, *, origin=0.0):
+        """原点を引いた表示軸と強度を同じ閉区間で選ぶ。縦軸の評価範囲とは独立。"""
+        import numpy as np
+
+        axis = np.asarray(energy) - origin
+        values = np.asarray(signal)
+        if axis.ndim != 1 or values.shape != axis.shape:
+            raise ValueError("Expected matching 1D energy and intensity")
+        visible = (axis >= limits[0]) & (axis <= limits[1])
+        return axis[visible], values[visible]
+
+    @staticmethod
+    def set_spectral_ylim(axis, scale_range, *, keep_shared=False):
         """指定区間のスペクトルの最大値に5%の余白を加える。曲線自体は切らない。
 
         Args:
             axis: スペクトルを描いた Matplotlib の Axes。
             scale_range: 横軸と同じ基準の評価区間（下限、上限）。
+            keep_shared: 共有軸で既に設定した上限を縮めない。
         """
         import numpy as np
 
@@ -226,7 +247,10 @@ class PlotFdmXasLdos(_PlotFigure):
                 maximum = max(maximum, np.max(signal[valid]))
         if maximum <= 0:
             raise ValueError(f"No positive spectral intensity in {scale_range}")
-        axis.set_ylim(0, 1.05 * maximum)
+        top = 1.05 * maximum
+        if keep_shared and not axis.get_autoscaley_on() and len(axis.get_shared_y_axes().get_siblings(axis)) > 1:
+            top = max(top, axis.get_ylim()[1])
+        axis.set_ylim(0, top)
 
     def plot_panel(
         self,
@@ -339,12 +363,7 @@ class PlotFdmXasLdos(_PlotFigure):
                 for axis, panel in zip(row, settings):
                     self.plot_panel(axis, **panel)
                 if share_y_by_row:
-                    limits = []
-                    for axis in row:
-                        limits.append(axis.get_ylim())
-                    lower, upper = zip(*limits)
-                    for axis in row:
-                        axis.set_ylim(min(lower), max(upper))
+                    self.share_spectral_ylim(row)
         except Exception:
             plt.close(figure)
             raise
