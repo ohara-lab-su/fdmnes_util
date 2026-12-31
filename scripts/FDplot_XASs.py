@@ -29,7 +29,6 @@
 import argparse
 from pathlib import Path
 
-from fdmnes_util.analyze_fdm_average import AnalyzeFdmAverage
 from fdmnes_util.analyze_fdm_xas import AnalyzeFdmXas
 from fdmnes_util.plot.plot_fdm_xas import PlotFdmXas
 from fdmnes_util.athena_nor import AthenaNor
@@ -105,10 +104,10 @@ def main(argv=None):
             intensity = reader.get_nor()
             observed.append((energy, intensity, f"obs. {site}"))
 
-    analyzer = AnalyzeFdmAverage()
-    _, fermi_position = analyzer.energy_reference(input_file, raw_xas)
-    if options.fermi:
-        fermi_position = 0.0
+    _, fermi_position = AnalyzeFdmXas.energy_shift(
+        raw_xas, input_is_photon=input_file.get_energygpho(),
+        fermi_position=0.0 if options.fermi else None,
+    )
 
     plotter = PlotFdmXas()
     output = options.output

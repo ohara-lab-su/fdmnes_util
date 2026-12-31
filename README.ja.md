@@ -49,6 +49,11 @@ BAV の計算クラスタは年別の BAV リーダーで読み取ります。�
 双極子だけの計算と四重極を含む計算を比べるときは、`compare_transitions()` で
 入力条件と実行記録を照合し、補間前の遷移項と比較用の曲線を取得できます。
 
+吸収端は計算入力で選びます。表示するときは、例えば `run.spectra(run.center_sd, fermi_position=0.0)`
+で XAS と LDOS のフェルミ準位をともに 0 eV に置けます。`run` は上記の `AnalyzeFdmXasLdos` インスタンスです。
+表示位置を省略すると光子軸になります。`run.on_grid(grid, shift=shift, orbitals="p", named=True)` では
+`convolved`、`raw`、`center_p` などの名前で曲線を選べます。
+
 ## クラスライブラリ API
 
 `src/fdmnes_util` の公開クラスを Python から直接使うための資料です。

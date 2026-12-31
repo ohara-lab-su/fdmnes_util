@@ -10,7 +10,8 @@ SAE 原版の日付は2015年9月9日で、2018年8月17日に Python 2/3 に対
 
 import numpy as np
 
-from .util.spectrum import convert_energy, energy_grid, spectral_values
+from .analyze_fdm_xas import AnalyzeFdmXas
+from .util.spectrum import energy_grid, spectral_values
 
 
 class AnalyzeFdmAverage:
@@ -31,23 +32,12 @@ class AnalyzeFdmAverage:
         Raises:
             ValueError: 必要なエネルギーのメタデータが非有限の場合。
         """
-        edge_energy = float(spectrum.get_eedge())
-        fermi_energy = float(spectrum.get_efermi())
-
-        if not np.isfinite(edge_energy):
-            raise ValueError("The absorption-edge energy must be finite")
-        if not np.isfinite(fermi_energy):
-            raise ValueError("The Fermi energy must be finite")
-
-        absolute_fermi = edge_energy + fermi_energy
-        energy_shift = convert_energy(
-            0.0,
-            edge_energy,
-            fermi_energy,
-            input_is_photon=input_file.get_energygpho(),
-            fermi=fermi,
-        )
-        return energy_shift, absolute_fermi
+        # 既存の平均コマンドの第2戻り値は相対表示時にも光子軸上の位置。
+        photon = input_file.get_energygpho()
+        shift, marker = AnalyzeFdmXas.energy_shift(spectrum, input_is_photon=photon)
+        if fermi:
+            shift -= marker
+        return shift, marker
 
     def average_sd(self, readers, *, divisor=None):
         """同じ列順の SD 全列を平均し、列名・エネルギー・密度と積分値を返す。"""

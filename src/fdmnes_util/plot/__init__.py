@@ -10,6 +10,25 @@ from pathlib import Path
 class _PlotFigure:
     """Matplotlib の図を ``*.pdf``・``*.eps``・``*.png`` などに保存し、表示と終了を管理する。"""
     @staticmethod
+    def save_figure(figure, output, *, vector_layout=False, **options):
+        """同じ図を表示・PDF 出力に続けて使えるよう、閉じずに保存する。"""
+        path = Path(output)
+        if vector_layout:
+            # 文字の寸法だけをベクトル形式で求める。中間ファイルは作らない。
+            from matplotlib.backends.backend_svg import FigureCanvasSVG
+
+            canvas, dpi = figure.canvas, figure.dpi
+            try:
+                FigureCanvasSVG(figure)
+                figure.set_dpi(72)
+                figure.draw_without_rendering()
+            finally:
+                figure.set_dpi(dpi)
+                figure.set_canvas(canvas)
+        figure.savefig(path, **options)
+        return path
+
+    @staticmethod
     def _save_figure(
         figure,
         output,
@@ -34,7 +53,7 @@ class _PlotFigure:
 
         path = Path(output)
         try:
-            figure.savefig(path)
+            _PlotFigure.save_figure(figure, path)
             if extra_formats:
                 for suffix in (".pdf", ".eps", ".png"):
                     extra = path.with_suffix(suffix)

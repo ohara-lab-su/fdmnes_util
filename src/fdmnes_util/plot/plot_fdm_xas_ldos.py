@@ -224,6 +224,14 @@ class PlotFdmXasLdos(_PlotFigure):
         visible = (axis >= limits[0]) & (axis <= limits[1])
         return axis[visible], values[visible]
 
+    @classmethod
+    def windowed_spectra(cls, spectra, limits, *, origin=0.0):
+        """重ね描きする各曲線を同じ基準と表示区間にそろえ、ラベルと線種を保つ。"""
+        return [
+            (*cls.spectral_window(x, y, limits, origin=origin), label, style)
+            for x, y, label, style in spectra
+        ]
+
     @staticmethod
     def set_spectral_ylim(axis, scale_range, *, keep_shared=False):
         """指定区間のスペクトルの最大値に5%の余白を加える。曲線自体は切らない。

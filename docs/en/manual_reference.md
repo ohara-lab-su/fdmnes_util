@@ -549,7 +549,9 @@ Numerical analysis of FDMNES absorption spectra.
 | `normalize_peak(energy, signal, limits=None)` | A closed interval, defaulting to the full range. | Full spectrum divided by the maximum intensity in that interval. |
 | `photon_energy(convolution, raw_xas, *, subtract_fermi=False, fermi_energy=None)` (static) | `convolution` `FdmConv` containing the convolved energy grid. `raw_xas` `FdmTxt` supplying the absorption-edge energy. `subtract_fermi` Subtract the Fermi-energy offset when True. `fermi_energy` Fermi-energy offset in eV, when subtraction is used. | tuple[numpy.ndarray, numpy.ndarray]: Converted energy and XAS. |
 | `fermi_relative_convolution(convolution, raw_xas)` (static) | `convolution` Reader for the convolved FDMNES spectrum. `raw_xas` Reader for the corresponding non-convolved spectrum. | tuple[numpy.ndarray, numpy.ndarray]: Fermi-relative energy and absorption intensity, in the original row order. |
-| `energy_reference(energy, raw_xas, *, input_is_photon, fermi)` (static) | `energy` Energy values in the file's original reference frame. `raw_xas` Raw spectrum providing edge and Fermi energies. `input_is_photon` Whether the input uses the Energpho keyword. `fermi` Whether to return a Fermi-relative energy grid. | numpy.ndarray: Energy grid in the requested reference frame, in eV. |
+| `energy_shift(raw_xas, *, input_is_photon, fermi_position=None, energy_offset=0.0)` | Use None for photon energy, zero for the Fermi reference or a fixed coordinate. The offset applies to both results. | Axis shift and final Fermi marker in eV. |
+| `average_sites(spectra, multiplicities, *, sites, atoms)` | Per-absorber curves on one grid, multiplicities, independent site count and total absorber count. | Common grid and multiplicity-weighted mean. |
+| `energy_reference(energy, raw_xas, *, input_is_photon, fermi=False, fermi_position=None)` (class method) | `energy` Energy values in the file's original reference frame. `raw_xas` Raw spectrum providing edge and Fermi energies. `input_is_photon` Whether the input uses the Energpho keyword. `fermi` Use True for a Fermi-relative grid or set `fermi_position` separately for a fixed coordinate. | numpy.ndarray: Energy grid in the requested reference frame, in eV. |
 | `site_spectra(base_name, site_indices, *, convolved=True, input_is_photon=None, fermi=None)` (class method) | `base_name` Filout prefix, optionally with a directory. `site_indices` One-based absorbing-site indices in plot order. `convolved` Select convolved instead of raw site spectra. `input_is_photon` Whether the original calculation used Energpho. `fermi` Whether to return Fermi-relative energy values. | list[tuple]: Tuples of energy, intensity, and site label. |
 
 **Example**
@@ -619,11 +621,12 @@ hold an energy and intensity pair. Use `dos_energy` for LDOS. Set
 | --- | --- |
 | `AnalyzeFdmXasLdos(inp, prefix=None, *, multiplicity=1)` | By default, the class resolves `Filout` relative to the input directory. The multiplicity must be a positive integer. |
 | `from_case()` / `check_inputs()` | The constructor checks the prefix, displacement (Å) and any specified radius, absorber row and equivalent rows. The second method checks the method and quadrupole flag for each run and compares shared conditions and multiplicities. |
-| `check_output()` / `checked_convolution()` | The first checks completion and any specified conditions. The second also checks neighboring SD files and output timestamps, then returns photon energy and convolved intensity. |
+| `energy_shift(fermi_position=None)` | Returns the shift and displayed Fermi position from this input and raw XAS. The same position is accepted by `spectra()`, `read_xas_ldos()`, `site_spectra()` and `checked_convolution()`. |
+| `check_output()` / `checked_convolution()` | The first checks completion and any specified conditions. The second also checks neighboring SD files and output timestamps, then returns energy on the selected axis and convolved intensity. |
 | `ldos_curves()` / `orbital_components()` | The first returns named curves for the absorber and selected neighbors. The second checks that the projected components sum to the density of their orbital group. |
-| `site_spectra()` | For relative-energy inputs, returns a `SiteSpectra` with XAS and LDOS on photon-energy axes. It stores the multiplicity separately from the intensities. Use `on_raw_grid(columns)` to align selected curves to the raw XAS grid. |
-| `on_grid()` | Shifts the axes by `shift` eV and interpolates. Rows contain convolved XAS, raw XAS and requested LDOS, in that order. XAS is per absorber. Out-of-range points raise `ValueError` by default. |
-| `compare_convolutions(green)` | Checks the finite difference and Green function inputs. Returns a dictionary with both photon-energy grids, convolved intensities, edge energies and shared multiplicity, without interpolation or normalization. |
+| `site_spectra()` | For relative-energy inputs, returns a `SiteSpectra` with XAS and LDOS on the selected axes. It stores the multiplicity separately from the intensities. Use `on_raw_grid(columns)` to align selected curves to the raw XAS grid.  `edge` stores the edge energy and `fermi_position` stores the display coordinate. |
+| `on_grid()` | Shifts the axes by `shift` eV and interpolates. Rows contain convolved XAS, raw XAS and requested LDOS, in that order. XAS is per absorber. Out-of-range points raise `ValueError` by default.  With `named=True`, the result is a dictionary keyed by `convolved`, `raw` and LDOS names. |
+| `compare_convolutions(green, *, fermi_position=None)` | Checks the finite difference and Green function inputs. Returns a dictionary with both selected grids, convolved intensities, Fermi marker positions and shared multiplicity, without interpolation or normalization. |
 
 **Compare a dipole-only run with a quadrupole-enabled run**
 
@@ -644,6 +647,8 @@ result = dipole.compare_transitions(
 e1e1, e1e2, e2e2 = result["terms"]
 conv_total, raw_total = result["total"]
 ```
+
+Add `named=True` to access the convolved total as `result["total"]["convolved"]`. The grid and order of `terms` stay the same.
 
 `compare_transitions()` checks the inputs and run settings. Before interpolation
 it verifies the sum of the terms against total absorption and the dipole term
@@ -717,6 +722,8 @@ Draw XAS and orbital-resolved LDOS using prepared numerical arrays.
 | Method and parameter defaults | Parameter meanings | Return value |
 | --- | --- | --- |
 | `plot(xas, orbital_spectra, output, *, fermi_position=None, fermi=False)` | `xas` Tuple of energy and absorption arrays. `orbital_spectra` Iterable of (orbital, energy, LDOS) tuples. `output` Output file path. `fermi_position` Reference energy marker on every axis, when known. `fermi` Whether the energy axis is relative to the Fermi level. | pathlib.Path: Path to the generated figure. |
+| `windowed_spectra(spectra, limits, *, origin=0.0)` | Subtract the origin and select the same interval for each curve. | Curves with their labels and styles. |
+| `save_figure(figure, output, *, vector_layout=False, **options)` | Save without closing. Optionally use vector text metrics. | Output `Path`. |
 | `spectral_window(energy, signal, limits, *, origin=0.0)` | Subtracts the origin and selects a closed interval. | Energy and intensity in the display interval. |
 | `set_spectral_ylim(axis, scale_range, *, keep_shared=False)` | Adds 5% above the positive maximum in the scaling interval. | Changes the limits only. With `keep_shared=True`, preserves a higher upper limit already set on a shared axis. |
 | `share_spectral_ylim(axes)` | Multiple Matplotlib axes. | Applies a common vertical range covering all panel limits. |

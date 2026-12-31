@@ -549,7 +549,9 @@ energy, mean_xas = AnalyzeFdmAverage().average(readers, "get_xas")
 | `normalize_peak(energy, signal, limits=None)` | 閉区間を指定。省略時は全域。 | 区間内の最大強度を 1 とした全域の強度。 |
 | `photon_energy(convolution, raw_xas, *, subtract_fermi=False, fermi_energy=None)` (静的) | convolution は FdmConv、raw_xas は吸収端を持つ FdmTxt。subtract_fermi が True の場合は fermi_energy（eV）も指定。 | tuple[ndarray, ndarray]。変換後の格子と畳み込み強度。 |
 | `fermi_relative_convolution(convolution, raw_xas)` (静的) | convolution は FdmConv、raw_xas はフェルミ値の取得元となる FdmTxt。 | tuple[ndarray, ndarray]。フェルミ値を引いた格子と強度。 |
-| `energy_reference(energy, raw_xas, *, input_is_photon, fermi)` (静的) | energy は変換前の格子、raw_xas は FdmTxt、input_is_photon は元の軸が光子エネルギーか、fermi は出力をフェルミ基準にするか。 | ndarray。変換後の格子（eV）。 |
+| `energy_shift(raw_xas, *, input_is_photon, fermi_position=None, energy_offset=0.0)` | 光子軸は None、EF 基準は 0、固定位置は指定値。位置合わせ量を両方に加算。 | 軸の移動量と移動後の EF の位置（eV）。 |
+| `average_sites(spectra, multiplicities, *, sites, atoms)` | 同一格子の吸収原子あたりの曲線、多重度、独立サイト数、対象原子総数。 | 共通格子と多重度平均。 |
+| `energy_reference(energy, raw_xas, *, input_is_photon, fermi=False, fermi_position=None)` (クラスメソッド) | energy は変換前の格子、raw_xas は FdmTxt、input_is_photon は元の軸が光子エネルギーか、fermi=True は EF 基準。固定位置には fermi_position を単独で指定。 | ndarray。変換後の格子（eV）。 |
 | `site_spectra(base_name, site_indices, *, convolved=True, input_is_photon=None, fermi=None)` (クラスメソッド) | base_name は Filout、site_indices は重複しない 1 始まりのサイト番号、convolved は畳み込み選択。軸を変換する場合は input_is_photon と fermi を両方指定。 | list[tuple]。指定順の (energy, intensity, label)。 |
 
 **使用例**
@@ -616,11 +618,12 @@ SD リーダーを返します。入力の `Absorber` は元構造の原子行�
 | --- | --- |
 | `AnalyzeFdmXasLdos(inp, prefix=None, *, multiplicity=1)` | `prefix` を省くと、入力のあるディレクトリを基準に `Filout` を解決します。多重度は正の整数です。 |
 | `from_case()` / `check_inputs()` | 前者は出力名、変位（Å）、指定した半径・吸収原子行・等価行を照合してインスタンスを返します。後者は解法・四重極指定を個別に確認し、共通条件と多重度を照合します。 |
-| `check_output()` / `checked_convolution()` | 前者は終了記録と指定条件を照合します。後者は周囲の SD と出力の更新時刻も確認し、光子エネルギーと畳み込み強度を返します。 |
+| `energy_shift(fermi_position=None)` | この計算の入力と生 XAS から軸の移動量と EF の表示位置を返します。指定位置は `spectra()`、`read_xas_ldos()`、`site_spectra()`、`checked_convolution()` にも渡せます。 |
+| `check_output()` / `checked_convolution()` | 前者は終了記録と指定条件を照合します。後者は周囲の SD と出力の更新時刻も確認し、指定軸のエネルギーと畳み込み強度を返します。 |
 | `ldos_curves()` / `orbital_components()` | 前者は吸収原子と指定した近接原子の曲線を名前別に返します。後者は射影成分の和を同じ軌道群の密度と照合します。 |
-| `site_spectra()` | 相対軸の計算から光子軸の XAS、LDOS と多重度を持つ `SiteSpectra` を返します。多重度は強度に掛けません。`on_raw_grid(columns)` で選んだ曲線を生 XAS の格子にそろえます。 |
-| `on_grid()` | 軸を `shift` eV 移して補間し、畳み込み後、畳み込み前、指定した LDOS の順に各行を返します。XAS は吸収原子あたりです。範囲外の補間は既定で `ValueError` になります。 |
-| `compare_convolutions(green)` | 有限差分法と Green 法の入力を照合し、各計算の光子軸と畳み込み強度、吸収端、多重度を辞書で返します。補間も規格化も行いません。 |
+| `site_spectra()` | 相対軸の計算から指定軸の XAS、LDOS と多重度を持つ `SiteSpectra` を返します。多重度は強度に掛けません。`on_raw_grid(columns)` で選んだ曲線を生 XAS の格子にそろえます。  `edge` は吸収端、`fermi_position` は表示位置です。 |
+| `on_grid()` | 軸を `shift` eV 移して補間し、畳み込み後、畳み込み前、指定した LDOS の順に各行を返します。XAS は吸収原子あたりです。範囲外の補間は既定で `ValueError` になります。  `named=True` は `convolved`、`raw`、LDOS の各名前をキーとする辞書を返します。 |
+| `compare_convolutions(green, *, fermi_position=None)` | 有限差分法と Green 法の入力を照合し、各計算の指定軸と畳み込み強度、EF の表示位置、多重度を辞書で返します。補間も規格化も行いません。 |
 
 **双極子計算と四重極を含む計算の比較**
 
@@ -640,6 +643,8 @@ result = dipole.compare_transitions(
 e1e1, e1e2, e2e2 = result["terms"]
 conv_total, raw_total = result["total"]
 ```
+
+`named=True` を追加すると、例えば `result["total"]["convolved"]` で畳み込み後の全吸収を取得します。`terms` の格子と順序は変わりません。
 
 `compare_transitions()` は入力と実行条件を照合し、補間前に遷移項の和と全吸収、
 双極子項と独立の双極子計算を検証します。`terms` は `energy` 上の3行です。
@@ -711,6 +716,8 @@ XAS と軌道別 LDOS を組み合わせて表示します。
 | メソッドと引数の既定値 | 引数の意味 | 戻り値 |
 | --- | --- | --- |
 | `plot(xas, orbital_spectra, output, *, fermi_position=None, fermi=False)` | xas は (energy, intensity)、orbital_spectra は (orbital, energy, LDOS) の並び、output は保存先。fermi_position は縦線、fermi は軸がフェルミ基準かを指定。 | Path。XAS と軌道別 LDOS の図の保存先。 |
+| `windowed_spectra(spectra, limits, *, origin=0.0)` | 各曲線から原点を引き、表示区間を選択。 | ラベルと線種を保持した曲線のリスト。 |
+| `save_figure(figure, output, *, vector_layout=False, **options)` | 図を閉じずに保存。必要ならベクトル形式で文字寸法を計算。 | 保存先の `Path`。 |
 | `spectral_window(energy, signal, limits, *, origin=0.0)` | エネルギーから原点を引き、閉区間を指定。 | 表示区間内の軸と強度。 |
 | `set_spectral_ylim(axis, scale_range, *, keep_shared=False)` | 評価区間の正の最大強度に 5% の余白を加えます。 | 軸の範囲だけを変更します。`keep_shared=True` なら手動設定済みの共有軸の上限を縮めません。 |
 | `share_spectral_ylim(axes)` | 複数の Matplotlib の座標軸。 | 全パネルを含む縦軸範囲を各パネルに適用します。 |

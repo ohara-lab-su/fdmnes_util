@@ -48,6 +48,11 @@ For dipole-only and quadrupole-enabled runs, `compare_transitions()` checks
 the inputs and logs and returns the original transition terms alongside the
 curves for comparison.
 
+Choose the absorption edge in the calculation input. For an `AnalyzeFdmXasLdos` instance
+called `run`, use `run.spectra(run.center_sd, fermi_position=0.0)` to place the Fermi level
+at 0 eV for both XAS and LDOS. Omit the position to use photon energy.
+Use `run.on_grid(grid, shift=shift, orbitals="p", named=True)` to select curves by names such as `convolved`, `raw` and `center_p`.
+
 ## Class library API
 
 Use these references to call the public classes in `src/fdmnes_util` directly from Python.
