@@ -85,9 +85,11 @@ model = FdmInp("reference.inp", format_year=2026)
 model.set_filout("displaced")
 model.set_dpos(0.0, 0.0, 0.05)
 model.save("displaced.inp")
+saved = FdmInp("displaced.inp", format_year=2026)
+print(saved.get_dpos())
 ```
 
-This example sets the third displacement component to 0.05 Å and assigns a separate output prefix and input filename. If the input is already available as text, `FdmInp.from_text(text)` selects the 2026 format. [FdmInp reference](manual_reference.md)
+This example sets the third displacement component to 0.05 Å and assigns a separate output prefix and input filename. Reading the saved input prints `(0.0, 0.0, 0.05)`. If the input has no `Dpos` entry, `get_dpos()` returns `None`. If the input is already available as text, `FdmInp.from_text(text)` selects the 2026 format. [FdmInp reference](manual_reference.md)
 
 ### Build and run a calculation from a rutile TiO₂ POSCAR
 

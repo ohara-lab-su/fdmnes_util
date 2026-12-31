@@ -8,6 +8,15 @@
 
 The [Japanese changelog](CHANGELOG.ja.md) is the source for this translation.
 
+## v0.1.21 (2026-12-31)
+
+- Read the calculation method, energy settings and polarization-resolved absorption from logs produced by the November 5, 2026 revision of FDMNES.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- `AnalyzeFdmXas.transition_terms()` checks the sum of the dipole, interference and quadrupole terms against the raw absorption spectrum and returns each term per absorber. It can also compare the dipole term with a separate dipole-only calculation.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- Read the absorber displacement with `FdmInp.get_dpos()` and select neighbors by element and distance with `FdmBav.select_ldos_shell()`. `AnalyzeFdmXas.average()` now also accepts pairs of energy and intensity arrays on a common grid.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.1.20 (2026-12-31)
 
 - Added the editable `fdXAS_LDOS.py` script to plot XANES before and after convolution with absorber p-LDOS, save a PNG and display the figure.

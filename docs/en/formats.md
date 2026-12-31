@@ -6,7 +6,7 @@
 | `fdmfile.txt` | Job count and ordered list of input files | `Fdmfile` |
 | `<Filout>.txt` | Raw XAS with absorption-edge and Fermi-energy metadata | `FdmTxt` |
 | `<Filout>_conv.txt` | Convolved energy grid and intensities | `FdmConv` |
-| `<Filout>_bav.txt` | Revision, calculation settings, cluster coordinates, and SCF log | `FdmBav` |
+| `<Filout>_bav.txt` | Revision, calculation settings, cluster coordinates, SCF log, and polarization-resolved XANES and transition terms (November 5, 2026 revision) | `FdmBav` |
 | `<Filout>_sdN.txt` | Orbital densities and integrals for site N | `FdmSd` |
 | `*.nor` | Experimental XAS normalized in Athena | `AthenaNor` |
 

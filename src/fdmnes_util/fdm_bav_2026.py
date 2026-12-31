@@ -354,3 +354,78 @@ class FdmBav2026:
         if not sites:
             raise ValueError(f"No LDOS output records: {self.path}")
         return sites
+
+    @cached_property
+    def _quadrupole(self):
+        for line in self.lines:
+            if "Quadrupole component" in line:
+                return True
+        return False
+
+    @cached_property
+    def _xas_conditions(self):
+        """実行された解法、遷移項と二つの E_cut をそれぞれの出力行から読む。"""
+        text = "\n".join(self.lines)
+        green = "Multiple scattering calculation (Green)" in text
+        fdm = "Finite difference method calculation" in text
+        if green == fdm:
+            raise ValueError(f"計算法を一つに特定できません: {self.path}")
+        number = r"([+-]?[\d.]+(?:[Ee][+-]?\d+)?)"
+        levels = re.search(
+            rf"E_cut\s*=\s*{number} eV,\s*E_Fermi\s*=\s*{number}", text,
+        )
+        width = re.search(
+            rf"Gamma_hole\s*=\s*{number},\s*E_cut\s*=\s*{number},\s*Shift\s*=\s*{number}",
+            text,
+        )
+        if levels is None or width is None:
+            raise ValueError(f"準位または畳み込み条件がありません: {self.path}")
+        return {
+            "green": green,
+            "dipole": "Dipole component" in text,
+            "quadrupole": self._quadrupole,
+            "cut": float(levels[1]),
+            "fermi": float(levels[2]),
+            "gamma_hole": float(width[1]),
+            "convolution_cut": float(width[2]),
+            "shift": float(width[3]),
+        }
+
+    def _get_xas_components(self):
+        """エネルギーごとに繰り返される偏光表を列名と遷移項でまとめる。"""
+        columns = None
+        energy = []
+        values = {"total": []}
+        if self._quadrupole:
+            for tag in ("E1E1", "E1E2", "E2E2"):
+                values[tag] = []
+        for index, line in enumerate(self.lines):
+            if "<xanes>" not in line or not line.lstrip().startswith("Energy "):
+                continue
+            labels = line.split()[1:]
+            if columns is None:
+                if len(labels) != len(set(labels)):
+                    raise ValueError(f"重複した偏光列があります: {self.path}")
+                columns = labels
+            elif labels != columns:
+                raise ValueError(f"偏光列が途中で変わりました: {self.path}")
+            for offset, (tag, rows) in enumerate(values.items(), start=1):
+                if index + offset >= len(self.lines):
+                    raise ValueError(f"{tag} の行がありません: {self.path}")
+                fields = self.lines[index + offset].split()
+                if len(fields) != len(columns) + 1:
+                    raise ValueError(f"{tag} の列数が一致しません: {self.path}")
+                if tag == "total":
+                    energy.append(float(fields[0]))
+                elif fields[0] != tag:
+                    raise ValueError(f"{tag} の行がありません: {self.path}")
+                rows.append(fields[1:])
+        if not energy:
+            raise ValueError(f"偏光別の XANES がありません: {self.path}")
+        result = {}
+        for tag, rows in values.items():
+            matrix = np.asarray(rows, dtype=float)
+            if not np.isfinite(matrix).all():
+                raise ValueError(f"{tag} の強度が有限値ではありません: {self.path}")
+            result[tag] = dict(zip(columns, matrix.T))
+        return np.asarray(energy), result

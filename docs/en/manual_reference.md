@@ -34,6 +34,7 @@ Use `format_year=2026` for the setters and for `get_range()`, `get_edge()`, `get
 | `remove_block(keyword, *, old_rows=None)` | Keyword to remove. For a variable-length block, provide the previous row count. | Updated `FdmInp`. |
 | `set_radius(radius, *changes)` / `get_radius()` | Radius in Å. Additional pairs give the transition energy in eV and the new radius in Å. | Setter returns the updated input. Getter returns the values in order, or None when absent. |
 | `set_dpos(dx, dy, dz)` | Three finite displacement components in Å relative to the absorbing atom's position in `Crystal` or `Molecule`. Adds or replaces `Dpos` in 2026-format inputs and preserves the structure section and absorber selection. | The same updated `FdmInp`. Raises `ValueError` for other input formats or components that are not finite numbers. |
+| `get_dpos()` | Read the last `Dpos` entry in a 2026-format input. | Displacement `(dx, dy, dz)` in Å, or `None` if absent. Raises `ValueError` for other input formats or a component count other than three. |
 | `render_input()` | — | str. The current input text. |
 | `save(filename, *, overwrite=False)` | Destination path. Adds the terminating `End` if it is missing. Set `overwrite=True` to replace an existing file. | Path. Pass it directly to `FdmRun.run()`. |
 | `get_ispin()` | — | int: Two when `Spin` or `Magnetism` is specified, otherwise one. |
@@ -309,6 +310,12 @@ Each version reader parses its own BAV records. `FdmBav` selects the reader from
 | `__init__(filename)` | `filename` Calculation-log filename. | None. |
 | `select_reader()` | — | FdmBav2016 through 2016, FdmBav2020 for 2017–2021, and FdmBav2026 for November 5, 2026. Other revisions from 2022 onward raise ValueError. |
 | `get_scf_history()` | — | list[tuple[int, float \| None]]. Cycle numbers and total energies (eV) for the 2026 release. A missing energy is None. An unavailable history is an empty list. |
+| `get_xas_conditions()` | Read the method, transitions, energy levels and convolution settings from a November 5, 2026 log. | A dictionary containing `green`, `dipole` and `quadrupole` (booleans) and `cut`, `fermi`, `gamma_hole`, `convolution_cut` and `shift` (eV). Raises `ValueError` for an ambiguous method or missing energy or convolution settings. |
+| `get_xas_components()` | Read the polarization-resolved XANES table at each energy in the same log format. | `(energy, components)`. For example, `components["total"]["<xanes>"]` gives the isotropic average in the log's units. Quadrupole runs also provide `E1E1`, `E1E2` and `E2E2`. Raises `ValueError` if the table is missing or its columns change. |
+| `select_ldos_shell(sites, atomic_number, radius)` (static) | Pass the result of `get_ldos_sites()`. Select atoms with atomic number Z equal to `atomic_number` and a distance from the absorber greater than 0 Å and at most `radius` (Å). | A list of `(ia, site)` pairs sorted by increasing distance, then by cluster index `ia`. Equivalent atoms remain grouped. |
+
+`cut` is the cutoff reported with the energy levels. `convolution_cut` is the cutoff used for convolution.
+The 2016 and 2020 readers raise `NotImplementedError` for `get_xas_conditions()` and `get_xas_components()`.
 
 **Example**
 
@@ -530,7 +537,8 @@ Numerical analysis of FDMNES absorption spectra.
 
 | Method and parameter defaults | Parameter meanings | Return value |
 | --- | --- | --- |
-| `average(spectra, weights=None)` (static) | `spectra` Iterable of spectra sampled at exactly the same energies. `weights` One relative weight per spectrum. The default is uniform. | tuple[numpy.ndarray, numpy.ndarray]: Common energy grid and mean XAS. |
+| `average(spectra, weights=None)` (static) | Supply raw or convolved XAS readers or `(energy, intensity)` tuples of 1D arrays. Use a common grid and consistent units. `weights` supplies one relative weight per spectrum and defaults to equal weights. | The common energy grid and mean intensity. Readers contribute their first absorption column. Raises `ValueError` for different grids or a zero sum of weights. |
+| `transition_terms(log, raw, *, dipole=None, column="<xanes>", scale=1.0)` (static) | Supply `FdmBav` and `FdmTxt` from the same quadrupole run, an optional dipole-only `FdmTxt`, the polarization column name and an intensity scale factor. | An array of intensities per absorber with three rows and one column per energy point. The rows are dipole `E1E1`, interference `E1E2` and quadrupole `E2E2`, in that order. |
 | `photon_energy(convolution, raw_xas, *, subtract_fermi=False, fermi_energy=None)` (static) | `convolution` `FdmConv` containing the convolved energy grid. `raw_xas` `FdmTxt` supplying the absorption-edge energy. `subtract_fermi` Subtract the Fermi-energy offset when True. `fermi_energy` Fermi-energy offset in eV, when subtraction is used. | tuple[numpy.ndarray, numpy.ndarray]: Converted energy and XAS. |
 | `fermi_relative_convolution(convolution, raw_xas)` (static) | `convolution` Reader for the convolved FDMNES spectrum. `raw_xas` Reader for the corresponding non-convolved spectrum. | tuple[numpy.ndarray, numpy.ndarray]: Fermi-relative energy and absorption intensity, in the original row order. |
 | `energy_reference(energy, raw_xas, *, input_is_photon, fermi)` (static) | `energy` Energy values in the file's original reference frame. `raw_xas` Raw spectrum providing edge and Fermi energies. `input_is_photon` Whether the input uses the Energpho keyword. `fermi` Whether to return a Fermi-relative energy grid. | numpy.ndarray: Energy grid in the requested reference frame, in eV. |
@@ -546,6 +554,27 @@ from fdmnes_util.fdm_txt import FdmTxt
 conv, raw = FdmConv("Fe_conv.txt"), FdmTxt("Fe.txt")
 energy, intensity = AnalyzeFdmXas.photon_energy(conv, raw)
 ```
+
+**Compare a quadrupole run with a dipole-only run**
+
+Use two runs with the same structure, absorber and calculation method. Change only the enabled transitions.
+`quad` and `dipole` are the respective output prefixes. For cross sections in Mb, `scale=1000.0` converts the results to kb.
+
+```python
+from fdmnes_util.analyze_fdm_xas import AnalyzeFdmXas
+from fdmnes_util.fdm_bav import FdmBav
+from fdmnes_util.fdm_txt import FdmTxt
+
+log = FdmBav("quad_bav.txt")
+raw = FdmTxt("quad.txt")
+dipole = FdmTxt("dipole.txt")
+e1e1, e1e2, e2e2 = AnalyzeFdmXas.transition_terms(
+    log, raw, dipole=dipole, scale=1000.0
+)
+```
+
+`transition_terms()` checks the energy grids without interpolation and compares the sum of the three terms with the raw total absorption.
+Passing `dipole` also checks the dipole term against the separate run. A missing column, mismatched grid or intensity difference outside the tolerance raises `ValueError`.
 
 ## Plotting
 
