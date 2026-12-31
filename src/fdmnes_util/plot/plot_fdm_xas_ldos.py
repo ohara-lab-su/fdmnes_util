@@ -187,3 +187,258 @@ class PlotFdmXasLdos(_PlotFigure):
             leg = plt.legend(fontsize=12, loc="lower right")
             leg.get_frame().set_alpha(0.5)
             return self._save_figure(figure, output, show=True)
+
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    @staticmethod
+    def mark_fermi(axis, position, *, color="0.35", height=0.98):
+        """横軸と同じ基準のフェルミ準位に破線とラベルを置く。"""
+        axis.axvline(position, color=color, ls="--", lw=0.9)
+        axis.annotate(
+            r"$E_\mathrm{F}$",
+            (position, height),
+            xycoords=axis.get_xaxis_transform(),
+            xytext=(3, 0),
+            textcoords="offset points",
+            va="top",
+            color=color,
+        )
+        axis.ticklabel_format(axis="x", useOffset=False, style="plain")
+
+    @staticmethod
+    def set_spectral_ylim(axis, scale_range):
+        """指定区間のスペクトルの最大値に5%の余白を加える。曲線自体は切らない。
+
+        Args:
+            axis: スペクトルを描いた Matplotlib の Axes。
+            scale_range: 横軸と同じ基準の評価区間（下限、上限）。
+        """
+        import numpy as np
+
+        lower, upper = scale_range
+        maximum = 0.0
+        for line in axis.lines:
+            # axvline の縦座標は強度ではない。
+            if line.get_transform() is not axis.transData:
+                continue
+            energy, signal = line.get_data(orig=False)
+            valid = (energy >= lower) & (energy <= upper) & np.isfinite(signal)
+            if np.any(valid):
+                maximum = max(maximum, np.max(signal[valid]))
+        if maximum <= 0:
+            raise ValueError(f"No positive spectral intensity in {scale_range}")
+        axis.set_ylim(0, 1.05 * maximum)
+
+    def plot_panel(
+        self,
+        axis,
+        spectra,
+        *,
+        xlabel,
+        ylabel,
+        title="",
+        xlim=None,
+        scale_range=None,
+        fermi_position=None,
+        legend=True,
+    ):
+        """既存のパネルに、独立した格子の XAS または LDOS を重ねる。
+
+        Args:
+            axis: 描画先の Axes。
+            spectra: （エネルギー、強度、凡例名）の列。各組の末尾に
+                色や線種などの plot オプションの辞書を追加できる。
+            xlabel: 横軸の物理量と単位。
+            ylabel: 縦軸の物理量と単位。
+            title: パネルの表題。
+            xlim: 表示区間。省略時は全域。
+            scale_range: 縦軸上限の評価区間。省略時は自動調整。
+            fermi_position: 表示軸上のフェルミ準位。未指定の場合は描かない。
+            legend: 凡例名を指定した曲線の凡例を表示するかどうか。
+        """
+        import numpy as np
+
+        labelled = False
+        count = 0
+        for spectrum in spectra:
+            style = {}
+            if len(spectrum) == 4:
+                style = spectrum[3]
+            elif len(spectrum) != 3:
+                raise ValueError("Expected energy, intensity, label and optional style")
+            energy, values, label = spectrum[:3]
+            energy = np.asarray(energy)
+            values = np.asarray(values)
+            if energy.ndim != 1 or values.shape != energy.shape or not energy.size:
+                raise ValueError("Expected matching nonempty 1D energy and intensity")
+            axis.plot(energy, values, label=label, **style)
+            count += 1
+            if label:
+                labelled = True
+        if not count:
+            raise ValueError("At least one spectrum is required per panel")
+        axis.set(title=title, xlabel=xlabel, ylabel=ylabel)
+        axis.ticklabel_format(axis="x", useOffset=False, style="plain")
+        for spine in axis.spines.values():
+            spine.set_visible(True)
+            spine.set_color("black")
+            spine.set_linestyle("-")
+            spine.set_linewidth(1.1)
+        if fermi_position is not None:
+            self.mark_fermi(axis, fermi_position)
+        if xlim is not None:
+            axis.set_xlim(xlim)
+        if scale_range is not None:
+            self.set_spectral_ylim(axis, scale_range)
+        if legend and labelled:
+            axis.legend(frameon=False)
+
+    def plot_panels(
+        self,
+        panels,
+        output=None,
+        *,
+        title,
+        figsize=None,
+        share_y_by_row=False,
+        show=True,
+        extra_outputs=(),
+    ):
+        """条件を列、比較するスペクトルを行に並べて一枚の図にする。
+
+        Args:
+            panels: 行ごとに plot_panel のキーワード引数の辞書を並べた二次元配列。
+                各列の XAS と LDOS に異なる格子、表示区間、評価区間を指定できる。
+            output: 保存先。省略時は保存・表示・終了を呼び出し側に任せる。
+            title: 図番号を含む表題。
+            figsize: 図の幅と高さ（インチ）。
+            share_y_by_row: 同じ物理量を比べる行で全列の縦軸範囲をそろえる。
+            show: 保存後に図を表示するかどうか。
+            extra_outputs: 同じ図の追加保存先。
+
+        Returns:
+            pathlib.Path または tuple: 保存先、または Figure と二次元の Axes 配列。
+        """
+        import matplotlib.pyplot as plt
+
+        rows = len(panels)
+        if not rows or not len(panels[0]):
+            raise ValueError("A nonempty panel grid is required")
+        columns = len(panels[0])
+        for row in panels:
+            if len(row) != columns:
+                raise ValueError("Panel rows must have equal lengths")
+        if figsize is None:
+            figsize = (6 * columns, 3.3 * rows + 0.55)
+        figure, axes = plt.subplots(
+            rows, columns, figsize=figsize, squeeze=False, constrained_layout=True,
+        )
+        try:
+            figure.suptitle(title)
+            figure.canvas.manager.set_window_title(title)
+            for row, settings in zip(axes, panels):
+                for axis, panel in zip(row, settings):
+                    self.plot_panel(axis, **panel)
+                if share_y_by_row:
+                    limits = []
+                    for axis in row:
+                        limits.append(axis.get_ylim())
+                    lower, upper = zip(*limits)
+                    for axis in row:
+                        axis.set_ylim(min(lower), max(upper))
+        except Exception:
+            plt.close(figure)
+            raise
+        if output is None:
+            return figure, axes
+        return self._save_figure(
+            figure, output, extra_outputs=extra_outputs, show=show,
+        )
+
+    def plot_parameter_panels(
+        self,
+        panels,
+        output=None,
+        *,
+        parameter_label,
+        title,
+        cmap="viridis",
+        figsize=None,
+        share_y_by_row=False,
+        show=True,
+        extra_outputs=(),
+    ):
+        """各パネルの数値条件を共通の色尺度で示し、基準曲線を重ねる。
+
+        Args:
+            panels: plot_panels と同じ二次元配列。各辞書の series に
+                （条件値、エネルギー、強度）の列を渡す。各組の末尾には
+                色以外の描画設定の辞書を追加できる。spectra は任意の基準曲線。
+                xlim は表示範囲、scale_range は縦軸の評価区間だけを指定する。
+            output: 保存先。省略時は Figure と Axes 配列を返す。
+            parameter_label: 単位を含むカラーバーの表題。
+            title: 図番号を含む表題。
+            cmap: 全パネルで使うカラーマップ。
+            figsize: 図の幅と高さ（インチ）。
+            share_y_by_row: 同じ行で縦軸範囲をそろえるかどうか。
+            show: 保存後に表示するかどうか。
+            extra_outputs: 同じ図の追加保存先。
+        """
+        import matplotlib.pyplot as plt
+        import numpy as np
+
+        grid = []
+        values = set()
+        styles = []
+        for row in panels:
+            settings = []
+            for panel in row:
+                options = dict(panel)
+                lines = []
+                for item in options.pop("series"):
+                    if len(item) not in (3, 4):
+                        raise ValueError("Expected a parameter, energy and signal")
+                    value = float(item[0])
+                    if not np.isfinite(value):
+                        raise ValueError("Expected a finite parameter value")
+                    style = {}
+                    if len(item) == 4:
+                        style.update(item[3])
+                    if "color" in style or "c" in style:
+                        raise ValueError("Series colors are set by the parameter scale")
+                    values.add(value)
+                    styles.append((value, style))
+                    lines.append((item[1], item[2], None, style))
+                lines.extend(options.get("spectra", ()))
+                options["spectra"] = lines
+                settings.append(options)
+            grid.append(settings)
+
+        if len(values) < 2:
+            raise ValueError("A color scale requires at least two parameter values")
+        scale = plt.cm.ScalarMappable(
+            norm=plt.Normalize(min(values), max(values)),
+            cmap=cmap,
+        )
+        for value, style in styles:
+            style["color"] = scale.to_rgba(value)
+
+        figure, axes = self.plot_panels(
+            grid,
+            title=title,
+            figsize=figsize,
+            share_y_by_row=share_y_by_row,
+        )
+        try:
+            bar = figure.colorbar(scale, ax=axes, ticks=sorted(values), pad=0.02)
+            bar.set_label(parameter_label)
+        except Exception:
+            plt.close(figure)
+            raise
+        if output is None:
+            return figure, axes
+        return self._save_figure(
+            figure,
+            output,
+            extra_outputs=extra_outputs,
+            show=show,
+        )

@@ -23,6 +23,7 @@
 接頭辞はコマンドライン、または ``*.inp`` の Filout から決める。
 """
 import argparse
+import sys
 
 from fdmnes_util.fdm_bav import FdmBav
 from fdmnes_util.fdm_inp import FdmInp
@@ -50,13 +51,17 @@ def main(argv=None):
             parser.error(str(error))
         input_file = FdmInp(input_path)
         filout = input_file.get_filout()
+        if filout:
+            filout = input_path.parent / filout
 
     if not filout:
         raise ValueError("Filout is missing")
 
     spectrum = FdmTxt(f"{filout}.txt")
-    log = FdmBav(f"{filout}_bav.txt").select_reader()
+    log = FdmBav(f"{filout}_bav.txt")
 
+    if not spectrum.has_efermi():
+        print("E_Fermi は未記録です。表示する 0 は互換用の既定値です。", file=sys.stderr)
     print("E_Fermi")
     print(spectrum.get_efermi())
     print(f"E_Edge ({log.get_edge()})")

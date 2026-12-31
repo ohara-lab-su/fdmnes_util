@@ -64,7 +64,7 @@ def main(argv=None):
             log_path = candidates[0]
 
     # The log reader handles year-specific output formats.
-    log = FdmBav(log_path).select_reader()
+    log = FdmBav(log_path)
     symbols = log.get_atoms_index_j()
     coordinates = log.get_position()
 

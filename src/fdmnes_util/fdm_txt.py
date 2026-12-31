@@ -69,6 +69,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .util.spectrum import divide_intensity
+
 
 class FdmTxt:
     """生 XAS 出力 ``<Filout>.txt`` または ``<Filout>_N.txt`` を読み、吸収強度とエネルギーのメタデータを取り出す。"""
@@ -174,11 +176,7 @@ class FdmTxt:
         Raises:
             ValueError: 指定した吸収端またはスピンの列がない場合。
         """
-        indices = []
-        for index, column in enumerate(self.header[1:]):
-            parts = column.upper().replace("-", "_").split("_")
-            if edge.upper() in parts:
-                indices.append(index)
+        indices = self._xas_columns(edge, exact=False)
         if spin < 0 or spin >= len(indices):
             raise ValueError(
                 f"No XAS column for edge {edge}, spin {spin} in {self.path}"
@@ -188,6 +186,10 @@ class FdmTxt:
     def get_eedge(self):
         """吸収端エネルギーを eV 単位で返す。記録がなければ None。"""
         return self.edge_energy
+
+    def has_efermi(self) -> bool:
+        """互換用の既定値と、出力に記録されたゼロを区別する。"""
+        return "E_Fermi" in self.parameters
 
     def get_efermi(self):
         """フェルミエネルギーを eV 単位で返す。記録がなければ SAE の既定値 0。"""
@@ -208,4 +210,35 @@ class FdmTxt:
             fmt="  %14.3f %14.8f",
             header=metadata + "\n    Energy    <xanes>  ",
             comments="",
+        )
+
+    def _xas_columns(self, name, *, exact):
+        """エネルギー列を除き、見出し全体または吸収端の一致する列番号を返す。"""
+        indices = []
+        for index, column in enumerate(self.header[1:]):
+            if exact:
+                matches = column == name
+            else:
+                parts = column.upper().replace("-", "_").split("_")
+                matches = name.upper() in parts
+            if matches:
+                indices.append(index)
+        return indices
+
+    def get_xas_by_name(self, name):
+        """出力の見出しが指定名と一致する吸収強度列を一意に選ぶ。"""
+        indices = self._xas_columns(name, exact=True)
+        if len(indices) != 1:
+            raise ValueError(f"Expected one {name} column in {self.path}")
+        return self.get_xas(indices[0])
+
+    def xas_per_absorber(self, intensity):
+        """同じ計算の生または畳み込み後の吸収強度を吸収原子あたりに換算する。
+
+        natomsym_f で割り、入力と同じ断面積単位で返す。LDOS には適用しない。
+        """
+        return divide_intensity(
+            np.asarray(intensity, dtype=float),
+            self.parameters.get("natomsym_f"),
+            error=f"Missing or invalid natomsym_f in {self.path}",
         )

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fdmnes_util.plot.plot_fdm_dos import PlotFdmDos
 from fdmnes_util.fdm_inp import FdmInp
-from fdmnes_util.fdm_sd import FdmSd
+from fdmnes_util.util.dos_plot_workflow import DosPlotWorkflow
 
 __author__ = "Kengo NAKADA"
 __maintainer__ = "Kengo NAKADA"
@@ -29,7 +29,7 @@ def main(argv=None):
     """
     parser = argparse.ArgumentParser(description="Plot p-orbital FDMNES LDOS")
     parser.add_argument("-i", "--input")
-    parser.add_argument("--year", type=int, choices=(2016, 2020))
+    DosPlotWorkflow.add_sd_year_argument(parser)
     parser.add_argument("--emin", type=float)
     parser.add_argument("--emax", type=float)
     parser.add_argument("--dmax", type=float)
@@ -52,20 +52,24 @@ def main(argv=None):
     # Resolve the calculation outputs relative to the input file directory.
     # The SD index is zero in the original fdLDOS0_specified command.
     prefix = input_path.parent / filout
-    sd_paths = [Path(f"{prefix}_sd0.txt")]
+    sd_paths = []
     divisor = None
     if options.input is None:
         # SAE の Pd6 例は五つの吸収サイトを足し、6 原子で割る。
-        sd_paths = [Path(f"{prefix}_{site}_sd0.txt") for site in (1, 2, 3, 4, 5)]
+        for site in (1, 2, 3, 4, 5):
+            path = Path(f"{prefix}_{site}_sd0.txt")
+            sd_paths.append(path)
         divisor = 6.0
-    readers = [
-        FdmSd(
-            path,
-            format_year=options.year,
-            ispin=inp.get_ispin(),
-        ).select_reader()
-        for path in sd_paths
-    ]
+    else:
+        path = Path(f"{prefix}_sd0.txt")
+        sd_paths.append(path)
+
+    ispin = inp.get_ispin()
+    readers = DosPlotWorkflow.read_sd_files(
+        sd_paths,
+        format_year=options.year,
+        ispin=ispin,
+    )
 
     plotter = PlotFdmDos()
     paths = []
@@ -73,7 +77,8 @@ def main(argv=None):
         if extension not in ("eps", "pdf", "png"):
             parser.error(f"Unsupported image format: {extension}")
 
-        paths.append(Path(f"{options.output_prefix}.{extension}"))
+        path = Path(f"{options.output_prefix}.{extension}")
+        paths.append(path)
 
     plotter.plot_single_orbital(
         readers,

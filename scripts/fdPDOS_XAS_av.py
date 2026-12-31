@@ -39,6 +39,7 @@ import argparse
 
 from fdmnes_util.analyze_fdm_average import AnalyzeFdmAverage
 from fdmnes_util.fdm_sd import FdmSd
+from fdmnes_util.util.dos_plot_workflow import DosPlotWorkflow
 from fdmnes_util.fdm_conv import FdmConv
 from fdmnes_util.fdm_txt import FdmTxt
 from fdmnes_util.fdm_inp import FdmInp
@@ -53,7 +54,7 @@ def main(argv=None):
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sd_files", nargs="*", help="SD files to average")
-    parser.add_argument("--year", type=int)
+    DosPlotWorkflow.add_sd_year_argument(parser)
     parser.add_argument("--orbitals", nargs="+", default=["s", "p_z"])
     parser.add_argument("--spin", type=int, default=0)
     parser.add_argument(
@@ -129,14 +130,20 @@ def main(argv=None):
             "R5_fdm_ad_on_68/ZrO2Pd",
             "R5_fdm_ad_on_72/ZrO2Pd",
         )
-        options.sd_files = [f"{prefix}_sd{options.atom}.txt" for prefix in prefixes]
+        options.sd_files = []
+        for prefix in prefixes:
+            options.sd_files.append(f"{prefix}_sd{options.atom}.txt")
         if options.input is None:
             options.input = "R5_fdm_ad_on_67/read_pdb.inp"
         reference_raw = f"{prefixes[0]}.txt"
         if options.xas_files is None and (options.xas or options.broad):
-            options.xas_files = [f"{prefix}_conv.txt" for prefix in prefixes]
+            options.xas_files = []
+            for prefix in prefixes:
+                options.xas_files.append(f"{prefix}_conv.txt")
         if options.raw_xas_files is None and options.broad:
-            options.raw_xas_files = [f"{prefix}.txt" for prefix in prefixes]
+            options.raw_xas_files = []
+            for prefix in prefixes:
+                options.raw_xas_files.append(f"{prefix}.txt")
         if not options.sp:
             options.spd = True
     elif options.xas or options.broad:
@@ -150,40 +157,30 @@ def main(argv=None):
     orbital_groups = None
     if options.sp and options.spd:
         parser.error("--sp and --spd cannot be specified together")
-    if options.sp:
-        orbital_groups = [
-            ["s"],
-            ["p_z"],
-            ["p_y", "p_x"],
-        ]
-        options.orbitals = ["s", "p_z", "p_y", "p_x"]
-    if options.spd:
-        orbital_groups = [
-            ["s"],
-            ["p_y", "p_z", "p_x"],
-            ["d_xy", "d_yz", "d_3z2-r2", "d_xz", "d_x2-y2"],
-        ]
-        options.orbitals = [
-            "s",
-            "p_y",
-            "p_z",
-            "p_x",
-            "d_xy",
-            "d_yz",
-            "d_3z2-r2",
-            "d_xz",
-            "d_x2-y2",
-        ]
+    if options.sp or options.spd:
+        selection = "spd"
+        if options.sp:
+            selection = "sp"
+        orbital_groups = DosPlotWorkflow.projected_groups(selection)
+        options.orbitals = []
+        for group in orbital_groups:
+            options.orbitals.extend(group)
 
-    readers = []
-    for filename in options.sd_files:
-        reader_options = {"format_year": options.year}
-        if options.dosweight is not None:
-            reader_options["weight"] = options.dosweight
-        sd_file = FdmSd(filename, **reader_options)
-        readers.append(sd_file.select_reader())
+    readers = DosPlotWorkflow.read_sd_files(
+        options.sd_files,
+        format_year=options.year,
+        weight=options.dosweight,
+        reader_class=FdmSd,
+    )
 
     analyzer = AnalyzeFdmAverage()
+    # The SAE script labels each orbital as <atom>-<orbital> by default.
+    # An explicit --label replaces the atom prefix, not the orbital name.
+    if options.label is None:
+        label_prefix = str(options.atom)
+    else:
+        label_prefix = options.label
+
     orbital_data = []
     for orbital in options.orbitals:
         energy, density = analyzer.average(
@@ -192,13 +189,6 @@ def main(argv=None):
             lm=orbital,
             spin=options.spin,
         )
-        # The SAE script labels each orbital as <atom>-<orbital> by default.
-        # An explicit --label replaces the atom prefix, not the orbital name.
-        if options.label is None:
-            label_prefix = str(options.atom)
-        else:
-            label_prefix = options.label
-
         curve_label = f"{label_prefix}-{orbital}"
         orbital_data.append((curve_label, energy, density))
 
@@ -212,7 +202,8 @@ def main(argv=None):
         # is only meaningful when those grids agree point by point.
         xas_readers = []
         for filename in options.xas_files:
-            xas_readers.append(FdmConv(filename))
+            reader = FdmConv(filename)
+            xas_readers.append(reader)
 
         xas_data = analyzer.average(
             xas_readers,
@@ -233,7 +224,8 @@ def main(argv=None):
         # Average each family on its own grid; do not reuse the convolved axis.
         raw_xas_readers = []
         for filename in options.raw_xas_files:
-            raw_xas_readers.append(FdmTxt(filename))
+            reader = FdmTxt(filename)
+            raw_xas_readers.append(reader)
 
         raw_xas_data = analyzer.average(
             raw_xas_readers,

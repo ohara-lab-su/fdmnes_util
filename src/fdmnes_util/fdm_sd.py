@@ -98,6 +98,9 @@ from .fdm_sd_2016 import FdmSd2016
 from .fdm_sd_2020 import FdmSd2020
 from .fdm_sd_2026 import FdmSd2026
 
+# 改訂年と列形式は一致しないことがある。未指定時はヘッダーで判定する。
+SD_FORMAT_YEARS = (2016, 2020, 2026)
+
 
 class FdmSd:
     """FDMNES の出力 `*_sdN.txt` を列構成に応じて年別リーダーへ委譲する。
@@ -123,7 +126,7 @@ class FdmSd:
         Raises:
             ValueError: 指定した SD 形式が未検証の場合。
         """
-        if format_year not in (None, 2016, 2020, 2026):
+        if format_year is not None and format_year not in SD_FORMAT_YEARS:
             raise ValueError(
                 f"Unverified SD layout for year {format_year}; "
                 "explicitly choose a tested format"

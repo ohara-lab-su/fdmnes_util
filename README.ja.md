@@ -32,8 +32,8 @@ FDMNESでは、計算条件を記述する入力ファイルのほか、計算�
 | --- | --- | --- |
 | `*.inp` | `FdmInp` | 計算条件、`Filout`、結晶情報 |
 | `fdmfile.txt` | `Fdmfile` | 複数入力ファイルの一覧 |
-| `*_bav.txt` | `FdmBav2016` / `FdmBav2020` | 計算ログ、原子情報、エネルギー |
-| `*_sd*.txt` | `FdmSd2016` / `FdmSd2020` | LDOS、PDOS、TDOSなど |
+| `*_bav.txt` | `FdmBav2016` / `FdmBav2020` / `FdmBav2026` | 計算ログ、原子情報、エネルギー |
+| `*_sd*.txt` | `FdmSd2016` / `FdmSd2020` / `FdmSd2026` | LDOS、PDOS、TDOSなど |
 | `*.txt` | `FdmTxt` | XANESスペクトル |
 | `*_conv.txt` | `FdmConv` | 畳み込み後のスペクトル |
 
@@ -198,7 +198,7 @@ SAE では、計算コードの接頭辞と操作名を組み合わせてツー�
 
 たとえば、サイト別 XAS の平均化は `AnalyzeFdmAverage.average()`、XAS・LDOS の複合図は `PlotFdmXas.plot_composite()` で、自分の Python コードから再利用できます。SAE 原版との対応や利用例には整備中の部分があり、今後も実際の計算や解析に使いながら見直していきます。
 
-全33本を `fdmnes_util install script` でコピーできます。個別にコピーする場合は、表の名前を拡張子なしで指定します。例えば `fdmnes_util install FDrun` です。端末では `fdmnes_util install script list` で名前と説明を確認できます。 [スクリプトガイド](docs/ja/scripts.md)
+全34本を `fdmnes_util install script` でコピーできます。個別にコピーする場合は、表の名前を拡張子なしで指定します。例えば `fdmnes_util install FDrun` です。端末では `fdmnes_util install script list` で名前と説明を確認できます。 [スクリプトガイド](docs/ja/scripts.md)
 
 | スクリプト名 | 用途 | 主に使うクラス |
 | --- | --- | --- |
@@ -234,6 +234,7 @@ SAE では、計算コードの接頭辞と操作名を組み合わせてツー�
 | [`fdMulti_3`](scripts/fdMulti_3.py) | 3つの計算をフェルミ準位で揃えて比較 | `FdmTxt`, `FdmSd`, `PlotFdmDos` |
 | [`fdPDOS_XAS_av`](scripts/fdPDOS_XAS_av.py) | 複数サイトの PDOS と XAS を平均して描画 | `AnalyzeFdmAverage`, `FdmSd`, `PlotFdmAverage` |
 | [`fdXAS`](scripts/fdXAS.py) | 畳み込み XAS を描画 | `FdmConv`, `PlotFdmXas` |
+| [`fdXAS_LDOS`](scripts/fdXAS_LDOS.py) | 畳み込み前後の XANES と吸収原子の p-LDOS を描画 | `FdmBav`, `DosPlotWorkflow`, `PlotFdmXasLdos` |
 | [`fdXAS_specified`](scripts/fdXAS_specified.py) | フェルミ準位を基準に XAS を描画 | `FdmTxt`, `FdmConv`, `AnalyzeFdmXas`, `PlotFdmXas` |
 
 ## スクリプトの再構築
@@ -250,11 +251,11 @@ SAE では、計算コードの接頭辞と操作名を組み合わせてツー�
 
 ## プロットクラスの配置
 
-グラフ描画を担当するクラスは `fdmnes_util.plot` にまとめ、コマンドと分離しています。XASとサイト別LDOSを組み合わせた図は `FDplot_XAS_LDOS` で出力できます。SD形式は `--year 2016` または `--year 2020` で明示します。
+グラフ描画を担当するクラスは `fdmnes_util.plot` にまとめ、コマンドと分離しています。XASとサイト別LDOSを組み合わせた図は `FDplot_XAS_LDOS` で出力できます。`--year` を省略すると列名で判定します。明示する場合は 2016、2020、2026 から選びます。
 
 ## `fdLDOS0_specified` の再構築
 
-元のスクリプトで使用していた `--emin`、`--emax`、`--dmax` を引き継ぎ、p軌道のLDOSを描画するコマンドを追加しました。計算結果の保存先は固定せず、入力ファイルの `Filout` を参照します。読み込みは年度別の `FdmSd2016` または `FdmSd2020` が担当し、描画は `PlotFdmDos` にまとめています。
+元のスクリプトで使用していた `--emin`、`--emax`、`--dmax` を引き継ぎ、p軌道のLDOSを描画するコマンドを追加しました。計算結果の保存先は固定せず、入力ファイルの `Filout` を参照します。読み込みは年度別の `FdmSd2016`、`FdmSd2020`、`FdmSd2026` が担当し、描画は `PlotFdmDos` にまとめています。
 
 ```console
 python fdLDOS0_specified.py -i read_pdb.inp --year 2020 --emin -10 --emax 20 --dmax 3
@@ -281,7 +282,7 @@ python FDvasp2fdm.py -i POSCAR
 
 ## クラスの命名
 
-FDMNESのファイル形式を単位としてモジュールとクラスを分けています。読み込みと書き出しでクラスを分割せず、`fdm_inp.py` の `FdmInp`、`fdmfile.py` の `Fdmfile` などが同じファイル形式の操作を担当します。年度によって形式が異なるBAVとSDは `FdmBav2016` / `FdmBav2020`、`FdmSd2016` / `FdmSd2020` に分けています。
+FDMNESのファイル形式を単位としてモジュールとクラスを分けています。読み込みと書き出しでクラスを分割せず、`fdm_inp.py` の `FdmInp`、`fdmfile.py` の `Fdmfile` などが同じファイル形式の操作を担当します。年度によって形式が異なるBAVとSDは `FdmBav2016` / `FdmBav2020` / `FdmBav2026`、`FdmSd2016` / `FdmSd2020` / `FdmSd2026` に分けています。
 
 ## CIF変換サンプル
 
@@ -289,7 +290,7 @@ FDMNESのファイル形式を単位としてモジュールとクラスを分�
 
 ### SD形式の選択
 
-SDファイルの形式は `FdmSd` クラスで明示的に指定します。`FdmSd(..., format_year=2016).select_reader()` または `format_year=2020` を使用します。未確認の年度形式を自動的に2020年形式と同一視しません。
+`FdmSd(path, format_year=None).select_reader()` は列名から形式を判定します。形式を指定する場合は `format_year` に 2016、2020、2026 のいずれかを渡します。計算コードの改訂年と SD の列形式は一致しない場合があります。
 
 ### 複数計算のPDOS平均化（v28）
 

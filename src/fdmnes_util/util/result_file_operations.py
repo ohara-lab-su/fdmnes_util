@@ -43,13 +43,22 @@ class ResultFileOperations:
         for suffix in (".txt", "_bav.txt", "_conv.txt"):
             candidates.append(folder / f"{stem}{suffix}")
 
-        # Filout is literal. Only the site suffix can match a pattern.
-        candidates.extend(sorted(folder.glob(f"{escape(stem)}_sd*.txt")))
         outputs = []
         for path in candidates:
             if path.is_file():
                 outputs.append(path)
+        outputs.extend(self.sd_outputs())
         return outputs
+
+    def sd_outputs(self) -> List[Path]:
+        """同じ Filout に属する SD ファイルを名前順で返す。"""
+        # Filout はパターンとして展開しない。
+        pattern = f"{escape(self.filout.name)}_sd*.txt"
+        paths = []
+        for path in sorted(self.filout.parent.glob(pattern)):
+            if path.is_file():
+                paths.append(path)
+        return paths
 
     def clean(self) -> List[Path]:
         """結果と補助ファイルを削除し、そのパスを返す。"""

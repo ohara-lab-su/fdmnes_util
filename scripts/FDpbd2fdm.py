@@ -37,19 +37,12 @@ def main() -> None:
         input_path = args.input_option
 
     structure = Pdb(input_path)
-    if structure.molecule:
-        content = FdmStructure.render_xyz_molecule(
-            structure.get_symbols(),
-            structure.get_cartesian_positions(),
-        )
-    else:
-        content = FdmStructure(structure).render()
-
-    output_path = args.output
-    if output_path is None:
-        output_path = input_path.with_suffix(".fdmnes")
-
-    output_path.write_text(content, encoding="utf-8")
+    converter = FdmStructure(structure)
+    output_path = converter.write_converted(
+        input_path,
+        args.output,
+        cartesian=structure.molecule,
+    )
     print(f"Wrote {output_path}")
 
 

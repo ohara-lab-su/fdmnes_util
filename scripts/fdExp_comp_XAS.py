@@ -22,6 +22,7 @@ SAE 原版は Au のファイル名と軸範囲を固定していた。この例
 import argparse
 from pathlib import Path
 
+from fdmnes_util.analyze_fdm_xas import AnalyzeFdmXas
 from fdmnes_util.athena_nor import AthenaNor
 from fdmnes_util.fdm_conv import FdmConv
 from fdmnes_util.fdm_txt import FdmTxt
@@ -57,15 +58,11 @@ def main() -> None:
 
     # The original SAE script converts the convolution axis to photon
     # energy by adding the absorption-edge energy from the raw XAS file.
-    edge_energy = raw.get_eedge()
-    if edge_energy is None:
-        raise ValueError("The FDMNES XAS file has no edge energy")
-
-    photon_energy = calculated.get_eng() + edge_energy
+    photon_energy, absorption = AnalyzeFdmXas.photon_energy(calculated, raw)
     plotter = PlotFdmXas()
     output_path = plotter.plot_experiment_comparison(
         calculated_energy=photon_energy,
-        calculated_absorption=calculated.get_xas(),
+        calculated_absorption=absorption,
         observed_energy=measured.get_eng(),
         observed_absorption=measured.get_nor(),
         output=args.output,

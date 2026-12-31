@@ -6,13 +6,26 @@ DosPlotWorkflow は ``<Filout>.txt`` や ``*_conv.txt`` を各リーダーに渡
 """
 import argparse
 from pathlib import Path
+from typing import NamedTuple, Optional
 
 from ..analyze_fdm_average import AnalyzeFdmAverage
 from ..fdm_conv import FdmConv
 from ..fdm_inp import FdmInp
-from ..fdm_sd import FdmSd
+from ..fdm_sd import SD_FORMAT_YEARS, FdmSd
 from ..fdm_txt import FdmTxt
 from ..fdmfile import Fdmfile
+from .spectrum import divide_intensity
+
+
+class XasLdosData(NamedTuple):
+    """各曲線の独立した格子と、共通のエネルギー基準の情報。"""
+
+    raw: Optional[tuple]
+    convolved: tuple
+    dos_energy: object
+    sd: object
+    fermi_position: float
+    has_efermi: bool
 
 
 class DosPlotWorkflow:
@@ -30,6 +43,101 @@ class DosPlotWorkflow:
         self._kind = "LDOS"
         if projected:
             self._kind = "PDOS"
+
+    @staticmethod
+    def add_sd_year_argument(parser):
+        """SD 形式年を明示する引数を登録する。省略時は列から判定する。"""
+        parser.add_argument("--year", type=int, choices=SD_FORMAT_YEARS)
+
+    @staticmethod
+    def read_sd_files(
+        paths,
+        *,
+        format_year,
+        ispin=None,
+        weight=None,
+        reader_class=FdmSd,
+    ):
+        """ファイルごとに SD 形式を選び、入力順にリーダーを返す。"""
+        options = {"format_year": format_year}
+        if ispin is not None:
+            options["ispin"] = ispin
+        if weight is not None:
+            options["weight"] = weight
+        readers = []
+        for path in paths:
+            sd_file = reader_class(path, **options)
+            reader = sd_file.select_reader()
+            readers.append(reader)
+        return readers
+
+    @staticmethod
+    def projected_groups(orbitals):
+        """指定順に軌道をまとめる。sp の場合だけ p_z を独立させる。"""
+        components = {
+            "s": [("s",)],
+            "p": [("p_y", "p_z", "p_x")],
+            "d": [("d_xy", "d_yz", "d_3z2-r2", "d_xz", "d_x2-y2")],
+        }
+        if orbitals == "sp":
+            components["p"] = [("p_z",), ("p_y", "p_x")]
+        groups = []
+        for orbital in orbitals:
+            groups.extend(components[orbital])
+        return groups
+
+    @staticmethod
+    def read_xas_ldos(
+        inp,
+        prefix,
+        sd_path,
+        *,
+        format_year=None,
+        ispin=1,
+        fermi=False,
+        raw_column=None,
+        per_absorber=False,
+    ):
+        """単一計算の XAS と LDOS をそれぞれの格子で共通の基準に移す。
+
+        prefix は Filout のパス。sd_path は選択済みの SD ファイル。
+        raw_column を省略すると畳み込み前の強度列は取得しない。
+        per_absorber は XAS のみに適用する。
+
+        Returns:
+            XasLdosData: 畳み込み前の曲線または None、畳み込み後の曲線、
+                LDOS のエネルギー、SD リーダー、軸上のフェルミ準位、
+                フェルミ準位の記録の有無。エネルギー単位は eV。
+        """
+        raw = FdmTxt(f"{prefix}.txt")
+        conv = FdmConv(f"{prefix}_conv.txt")
+        sd_file = FdmSd(sd_path, format_year=format_year, ispin=ispin)
+        sd = sd_file.select_reader()
+        analyzer = AnalyzeFdmAverage()
+        shift, marker = analyzer.energy_reference(inp, raw, fermi=fermi)
+        if fermi:
+            marker = 0.0
+
+        raw_curve = None
+        if raw_column is not None:
+            signal = raw.get_xas_by_name(raw_column)
+            if per_absorber:
+                signal = raw.xas_per_absorber(signal)
+            raw_curve = (raw.get_eng() + shift, signal)
+
+        intensity = conv.get_xas()
+        if per_absorber:
+            intensity = raw.xas_per_absorber(intensity)
+        conv_curve = (conv.get_eng() + shift, intensity)
+        dos_energy = sd.get_eng() + shift
+        return XasLdosData(
+            raw=raw_curve,
+            convolved=conv_curve,
+            dos_energy=dos_energy,
+            sd=sd,
+            fermi_position=marker,
+            has_efermi=raw.has_efermi(),
+        )
 
     def build_parser(self):
         """DOS 描画コマンドの SAE 共通オプションを定義する。
@@ -54,7 +162,7 @@ class DosPlotWorkflow:
         parser.add_argument("--label")
         parser.add_argument("--outsuffix", default="")
         parser.add_argument("-a", "--atom", type=int)
-        parser.add_argument("--year", type=int, choices=(2016, 2020))
+        self.add_sd_year_argument(parser)
         for name in (
             "emin",
             "emax",
@@ -170,16 +278,8 @@ class DosPlotWorkflow:
         if options.total:
             groups.append(("total",))
         if self._projected:
-            orbit_groups = {
-                "s": [("s",)],
-                "p": [("p_y", "p_z", "p_x")],
-                "d": [("d_xy", "d_yz", "d_3z2-r2", "d_xz", "d_x2-y2")],
-            }
-            # In the SAE s/p layout p_z is drawn separately from p_x and p_y.
-            if orbitals == "sp":
-                orbit_groups["p"] = [("p_z",), ("p_y", "p_x")]
-            for orbital in reversed(orbitals):
-                groups.extend(reversed(orbit_groups[orbital]))
+            orbital_groups = self.projected_groups(orbitals)
+            groups.extend(reversed(orbital_groups))
         else:
             groups.extend((orbital,) for orbital in orbitals)
 
@@ -288,13 +388,9 @@ class DosPlotWorkflow:
         Raises:
             ValueError: 除数が正の有限値ではない場合。
         """
-        from math import isfinite
-
         if weight is None:
             return values
-        if not isfinite(weight) or weight <= 0:
-            raise ValueError("Intensity weight must be a positive finite divisor")
-        return values / weight
+        return divide_intensity(values, weight)
 
     @staticmethod
     def _is_sd_table(filename):

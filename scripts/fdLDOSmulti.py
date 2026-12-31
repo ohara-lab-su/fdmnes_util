@@ -15,7 +15,9 @@ SAE 原版の三段 p-LDOS を再現する。入力の接頭辞と出力名を�
 import argparse
 from pathlib import Path
 
-from fdmnes_util.fdm_sd import FdmSd
+from fdmnes_util.fdm_bav import FdmBav
+from fdmnes_util.fdm_structure import ElementTable
+from fdmnes_util.util.dos_plot_workflow import DosPlotWorkflow
 from fdmnes_util.fdm_txt import FdmTxt
 from fdmnes_util.plot.plot_fdm_dos import PlotFdmDos
 
@@ -38,7 +40,7 @@ def main(argv=None):
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", default="BaTiO3_R3m")
-    parser.add_argument("--year", type=int, choices=(2016, 2020))
+    DosPlotWorkflow.add_sd_year_argument(parser)
     parser.add_argument("--emin", type=float)
     parser.add_argument("--emax", type=float)
     parser.add_argument("--output")
@@ -53,40 +55,49 @@ def main(argv=None):
     # The original script compares sd0, sd1, and sd2 from one calculation.
     prefix = Path(options.input)
     spectrum = FdmTxt(f"{prefix}.txt")
-    readers = []
     labels = []
 
-    atoms = ("Ba", "Ba", "Ti")
-    for site_index in range(3):
-        filename = f"{prefix}_sd{site_index}.txt"
-        reader = FdmSd(filename, format_year=options.year).select_reader()
-        readers.append(reader)
-        if prefix.name == "BaTiO3_R3m":
-            labels.append(f"sd{site_index}, {atoms[site_index]}-{options.orbital}")
-        else:
-            labels.append(f"sd{site_index}, {options.orbital}")
+    # SAE の従来の3出力がない場合、SD 番号の連続性を仮定しない。
+    paths = []
+    for index in range(3):
+        path = Path(f"{prefix}_sd{index}.txt")
+        if not path.is_file():
+            break
+        paths.append(path)
+    if len(paths) == 3:
+        atoms = ("Ba", "Ba", "Ti")
+        for index in range(3):
+            if prefix.name == "BaTiO3_R3m":
+                labels.append(f"sd{index}, {atoms[index]}-{options.orbital}")
+            else:
+                labels.append(f"sd{index}, {options.orbital}")
+    else:
+        log = FdmBav(f"{prefix}_bav.txt")
+        sites = log.get_ldos_sites(check_files=True)
+        if len(sites) < 3:
+            parser.error("Three distinct LDOS sites are required")
+        paths = []
+        for ia in sorted(sites)[:3]:
+            site = sites[ia]
+            paths.append(site["path"])
+            symbol = ElementTable.get_atomic_symbol0(site["atomic_number"])
+            labels.append(f"ia={ia}, {symbol}-{options.orbital}")
+
+    readers = DosPlotWorkflow.read_sd_files(paths, format_year=options.year)
 
     plotter = PlotFdmDos()
-    if options.all_formats or options.output is None:
+    output = options.output
+    save = plotter.plot_multiple_sites
+    if options.all_formats or output is None:
         # The suffix is replaced by each requested image format.
-        output = options.output
+        save = plotter.save_multiple_formats
         if not output:
             output = "LDOSmulti.pdf"
-        return plotter.save_multiple_formats(
-            readers,
-            labels,
-            output,
-            edge_energy=spectrum.get_eedge(),
-            fermi_energy=spectrum.get_efermi(),
-            orbital=options.orbital,
-            emin=options.emin,
-            emax=options.emax,
-        )
 
-    return plotter.plot_multiple_sites(
+    return save(
         readers,
         labels,
-        options.output,
+        output,
         edge_energy=spectrum.get_eedge(),
         fermi_energy=spectrum.get_efermi(),
         orbital=options.orbital,

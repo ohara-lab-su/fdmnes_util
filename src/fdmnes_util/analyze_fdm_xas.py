@@ -10,6 +10,12 @@ import numpy as np
 
 from .fdm_conv import FdmConv
 from .fdm_txt import FdmTxt
+from .util.spectrum import (
+    convert_energy,
+    divide_intensity,
+    energy_grid,
+    spectral_values,
+)
 
 
 class AnalyzeFdmXas:
@@ -139,15 +145,15 @@ class AnalyzeFdmXas:
         if edge_energy is None:
             raise ValueError("The raw XAS file has no edge energy")
 
-        if input_is_photon:
-            if fermi:
-                return energy - fermi_energy - edge_energy
-            return energy.copy()
-
-        if fermi:
-            return energy - fermi_energy
-
-        return energy + edge_energy
+        if input_is_photon and not fermi:
+            energy = energy.copy()
+        return convert_energy(
+            energy,
+            edge_energy,
+            fermi_energy,
+            input_is_photon=input_is_photon,
+            fermi=fermi,
+        )
 
     @classmethod
     def site_spectra(
@@ -221,3 +227,51 @@ class AnalyzeFdmXas:
             result.append((energy, intensity, label))
 
         return result
+
+    @staticmethod
+    def _spectrum_arrays(energy, signal):
+        """同じ格子上のエネルギーと強度を一組として確認する。"""
+        x = energy_grid(energy)
+        y = spectral_values(signal, x.size)
+        if y.ndim != 1:
+            raise ValueError("Expected one intensity column")
+        return x, y
+
+    @staticmethod
+    def interpolate(energy, signal, grid, *, bounds="raise"):
+        """同じエネルギー基準の指定格子へ XAS または LDOS を線形補間する。
+
+        元の格子は狭義単調増加とする。範囲外は既定で拒否し、bounds に
+        "edge" を指定した場合だけ端点の強度で補う。
+        """
+        x, y = AnalyzeFdmXas._spectrum_arrays(energy, signal)
+        target = energy_grid(grid)
+        if not np.all(np.diff(x) > 0):
+            raise ValueError("Energy must be strictly increasing")
+        if bounds == "raise":
+            if target.min() < x[0] or target.max() > x[-1]:
+                raise ValueError("Target grid exceeds the input energy range")
+        elif bounds != "edge":
+            raise ValueError(f"Unknown bounds policy: {bounds}")
+        return np.interp(target, x, y)
+
+    @staticmethod
+    def main_peak(energy, signal, limits):
+        """指定閉区間で強度が最大の点のエネルギーと強度を返す。同値なら先頭を取る。"""
+        x, y = AnalyzeFdmXas._spectrum_arrays(energy, signal)
+        lower, upper = limits
+        indices = np.flatnonzero((x >= lower) & (x <= upper))
+        if not indices.size:
+            raise ValueError(f"No spectral points in {limits}")
+        index = indices[np.argmax(y[indices])]
+        return float(x[index]), float(y[index])
+
+    @staticmethod
+    def normalize_peak(energy, signal, limits):
+        """指定区間の主峰を 1 として全域の強度を返す。エネルギー軸は移動しない。"""
+        _, height = AnalyzeFdmXas.main_peak(energy, signal, limits)
+        return divide_intensity(
+            np.asarray(signal, dtype=float),
+            height,
+            error=f"No positive peak in {limits}",
+        )

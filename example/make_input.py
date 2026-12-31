@@ -15,7 +15,7 @@ def make_input() -> Path:
     """
     directory = Path(__file__).resolve().parent
     structure = directory / "rutile-TiO2_Meagher-Lager-1979_25C.vasp"
-    #radius = 7.0
+    # radius = 7.0
     radius = 6.0
 
     # POSCAR の周期単位胞を Crystal 節として読み込む。
@@ -47,7 +47,7 @@ def make_input() -> Path:
     # 吸収原子だけの変位を調べる場合に、構造節の位置からの変位の3成分 [Å] を指定する。
     # inp.set_dpos(0.0, 0.0, 0.05)
 
-    # 光電子エネルギー [eV]。フェルミ準位基準の下限、刻み、上限。
+    # 光電子エネルギー [eV]。計算のエネルギー軸での下限、刻み、上限。
     # 15 eV と 35 eV で刻みを切り替える。
     inp.set_range(-10, 0.1, 15, 0.25, 35, 0.5, 80)
 
@@ -110,11 +110,11 @@ def make_input() -> Path:
     # スペクトルの出力軸に光子エネルギーを使う場合に指定する。
     # inp.set_energpho()
 
-    # 吸収原子の軌道別状態密度を出力する場合に使う。
+    # 吸収原子だけに限定する場合は下の set_density_all() と切り替える。
     # inp.set_density()
 
-    # 全原子の状態密度を出力するなら set_density() の代わりに使う。
-    # inp.set_density_all()
+    # 吸収原子と周囲の原子の LDOS を比較できるように SD を出力する。
+    inp.set_density_all()
 
     # 複素球面調和関数で状態密度を出力する場合に使う。
     # inp.set_density_comp()

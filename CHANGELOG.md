@@ -8,6 +8,12 @@
 
 The [Japanese changelog](CHANGELOG.ja.md) is the source for this translation.
 
+## v0.1.20 (2026-12-31)
+
+- Added the editable `fdXAS_LDOS.py` script to plot XANES before and after convolution with absorber p-LDOS, save a PNG and display the figure.
+- For single-site calculations in the 2026 format, compare the BAV atom table with SD files to detect missing, unexpected or empty files. The calculation example enables `Density_all` and checks the completion record and SD output.
+- Added multi-panel plots, vertical scaling over a selected interval and intensity conversion per absorber. Scripts share SD format selection, energy referencing and structure output.
+
 ## v0.1.19 (2026-12-24)
 
 - bugfix
