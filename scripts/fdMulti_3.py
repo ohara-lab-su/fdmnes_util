@@ -16,6 +16,7 @@ import argparse
 from pathlib import Path
 
 from fdmnes_util.fdm_sd import FdmSd
+from fdmnes_util.util.dos_plot_workflow import DosPlotWorkflow
 from fdmnes_util.fdm_txt import FdmTxt
 from fdmnes_util.plot.plot_fdm_dos import PlotFdmDos
 
@@ -38,7 +39,7 @@ def main(argv=None):
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("prefixes", nargs="*", help="Three calculation prefixes")
-    parser.add_argument("--year", type=int, choices=(2016, 2020))
+    DosPlotWorkflow.add_sd_year_argument(parser)
     parser.add_argument("--site", type=int, default=0)
     parser.add_argument("--orbital", default="p")
     parser.add_argument("--emin", type=float)
@@ -59,14 +60,21 @@ def main(argv=None):
         # The SD and TXT files must belong to the same calculation.
         sd_path = f"{prefix}_sd{options.site}.txt"
         txt_path = f"{prefix}.txt"
-        reader = FdmSd(sd_path, format_year=options.year).select_reader()
+        sd_file = FdmSd(sd_path, format_year=options.year)
+        reader = sd_file.select_reader()
         spectrum = FdmTxt(txt_path)
         readers.append(reader)
-        fermi_energies.append(spectrum.get_efermi())
-        labels.append(f"{Path(prefix).name}: {options.orbital}")
+        fermi_energy = spectrum.get_efermi()
+        fermi_energies.append(fermi_energy)
+        name = Path(prefix).name
+        labels.append(f"{name}: {options.orbital}")
 
     plotter = PlotFdmDos()
-    paths = [Path(options.output).with_suffix(ext) for ext in (".eps", ".pdf", ".png")]
+    output = Path(options.output)
+    paths = []
+    for extension in (".eps", ".pdf", ".png"):
+        path = output.with_suffix(extension)
+        paths.append(path)
     plotter.plot_three_calculations(
         readers,
         fermi_energies,

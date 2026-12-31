@@ -29,6 +29,7 @@
 import argparse
 from pathlib import Path
 
+from fdmnes_util.analyze_fdm_average import AnalyzeFdmAverage
 from fdmnes_util.analyze_fdm_xas import AnalyzeFdmXas
 from fdmnes_util.plot.plot_fdm_xas import PlotFdmXas
 from fdmnes_util.athena_nor import AthenaNor
@@ -100,9 +101,12 @@ def main(argv=None):
             # Athena measurements follow the file name used in SAE.
             observed_path = Path(f"{base}_{site}_obs.txt.nor")
             reader = AthenaNor(observed_path)
-            observed.append((reader.get_eng(), reader.get_nor(), f"obs. {site}"))
+            energy = reader.get_eng()
+            intensity = reader.get_nor()
+            observed.append((energy, intensity, f"obs. {site}"))
 
-    fermi_position = raw_xas.get_eedge() + raw_xas.get_efermi()
+    analyzer = AnalyzeFdmAverage()
+    _, fermi_position = analyzer.energy_reference(input_file, raw_xas)
     if options.fermi:
         fermi_position = 0.0
 

@@ -398,6 +398,23 @@ class FdmStructure:
             lines.append(f"   {number:2d} {x:12.6f} {y:12.6f} {z:12.6f}    ! {symbol}")
         return "\n".join(lines) + "\n"
 
+    def write_converted(self, source, output=None, *, cartesian=False):
+        """変換元と同じ場所の .fdmnes または指定先に構造節を保存する。
+
+        cartesian が True の場合は直交座標の Molecule 節を使用する。
+        """
+        if output is None:
+            output = Path(source).with_suffix(".fdmnes")
+        if not cartesian:
+            return self.write(output)
+
+        symbols = self.structure.get_symbols()
+        positions = self.structure.get_cartesian_positions()
+        content = self.render_xyz_molecule(symbols, positions)
+        destination = Path(output)
+        destination.write_text(content, encoding="utf-8")
+        return destination
+
     def write(self, filename: Union[str, Path], molecule: bool = False) -> Path:
         """FDMNES の構造節をファイルに書き出す。
 

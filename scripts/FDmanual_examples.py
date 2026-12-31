@@ -109,25 +109,34 @@ def main(argv=None):
         model.set_convolution()
         models = [("poscar", model)]
     elif options.example == "all":
-        models = [(name, build()) for name, build in examples.items()]
+        models = []
+        for name, build in examples.items():
+            model = build()
+            models.append((name, model))
     else:
-        models = [(options.example, examples[options.example]())]
+        build = examples[options.example]
+        model = build()
+        models = [(options.example, model)]
 
     options.directory.mkdir(parents=True, exist_ok=True)
     inputs = []
     for name, model in models:
         if options.radius is not None:
             model.set_radius(options.radius)
-        inputs.append(model.save(options.directory / f"{name}.inp").resolve())
-        print(inputs[-1])
+        destination = options.directory / f"{name}.inp"
+        saved = model.save(destination)
+        input_path = saved.resolve()
+        inputs.append(input_path)
+        print(input_path)
     if not options.write_only:
-        logs = FdmRun(options.executable).run_inputs(
+        runner = FdmRun(options.executable)
+        results = runner.run_inputs(
             inputs,
             directory=options.directory,
             timeout=options.timeout,
         )
-        for log in logs:
-            print(log)
+        for path, result in zip(inputs, results):
+            print(f"{path}: FDMNES exit status {result.returncode}")
 
 
 if __name__ == "__main__":

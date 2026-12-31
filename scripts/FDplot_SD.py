@@ -4,6 +4,7 @@
 import argparse
 
 from fdmnes_util.fdm_sd import FdmSd
+from fdmnes_util.util.dos_plot_workflow import DosPlotWorkflow
 from fdmnes_util.plot.plot_fdm_dos import PlotFdmDos
 
 
@@ -11,7 +12,7 @@ def main(argv=None):
     """SD を直接指定して、複素射影や f 軌道を含む一つのチャンネルを描く。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input")
-    parser.add_argument("--year", type=int, choices=(2016, 2020, 2026))
+    DosPlotWorkflow.add_sd_year_argument(parser)
     parser.add_argument("--ispin", type=int, choices=(1, 2), default=1)
     channel = parser.add_mutually_exclusive_group()
     channel.add_argument("--group", choices=("s", "p", "d", "f", "total"), default="p")
@@ -24,27 +25,30 @@ def main(argv=None):
     if options.orbital and options.intdos:
         parser.error("--intdos requires an angular-momentum group or total")
 
-    reader = FdmSd(
+    sd_file = FdmSd(
         options.input,
         format_year=options.year,
         ispin=options.ispin,
-    ).select_reader()
+    )
+    reader = sd_file.select_reader()
+    spin_count = reader.get_ispin()
     spins = (0,)
-    if reader.get_ispin() == 2:
+    if spin_count == 2:
         spins = (0, 1)
     if options.spin == "up":
         spins = (0,)
     if options.spin == "down":
-        if reader.get_ispin() != 2:
+        if spin_count != 2:
             parser.error("The SD file has no down-spin channel")
         spins = (1,)
     orbital = options.group
     if options.orbital is not None:
         orbital = options.orbital
     spin_labels = ("", "")
-    if reader.get_ispin() == 2:
+    if spin_count == 2:
         spin_labels = (" up", " down")
-    PlotFdmDos().plot_composite(
+    plotter = PlotFdmDos()
+    plotter.plot_composite(
         reader,
         options.output,
         groups=((orbital,),),

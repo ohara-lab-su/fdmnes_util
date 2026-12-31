@@ -52,6 +52,7 @@ _SCRIPT_SUMMARIES = {
     "fdMulti_3": "3計算をフェルミ準位で揃えて比較",
     "fdPDOS_XAS_av": "サイト平均の PDOS と XAS を描画",
     "fdXAS": "畳み込み XAS を描画",
+    "fdXAS_LDOS": "畳み込み前後の XANES と吸収原子の p-LDOS を描画",
     "fdXAS_specified": "フェルミ準位基準で XAS を描画",
 }
 

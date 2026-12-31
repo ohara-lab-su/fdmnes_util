@@ -118,6 +118,7 @@ from fdmnes_util.athena_nor import AthenaNor
 from fdmnes_util.fdm_conv import FdmConv
 from fdmnes_util.fdm_inp import FdmInp
 from fdmnes_util.fdm_sd import FdmSd
+from fdmnes_util.util.dos_plot_workflow import DosPlotWorkflow
 from fdmnes_util.fdm_txt import FdmTxt
 from fdmnes_util.fdmfile import Fdmfile
 from fdmnes_util.plot.plot_fdm_xas import PlotFdmXas
@@ -160,7 +161,7 @@ class XasPlotSample:
         parser.add_argument("-a", "--absorber", nargs="*", type=int)
         parser.add_argument("-w", "--weight", type=float)
         parser.add_argument("-x", "--dosweight", type=float)
-        parser.add_argument("--year", type=int, choices=(2016, 2020))
+        DosPlotWorkflow.add_sd_year_argument(parser)
         parser.add_argument("-b", "--broad", action="store_true")
         parser.add_argument("-d", "--dos", action="store_true")
         parser.add_argument("-n", "--nonsubtract", action="store_true")
@@ -178,7 +179,8 @@ class XasPlotSample:
             or options.fermi
             or options.dos
         ):
-            input_file = FdmInp(Fdmfile.select_input(options.input_file))
+            input_path = Fdmfile.select_input(options.input_file)
+            input_file = FdmInp(input_path)
 
         filout = options.filout
         if not filout:
@@ -193,8 +195,11 @@ class XasPlotSample:
         sites = options.absorber
         if not sites:
             sites = []
-        if any(site < 1 for site in sites) or len(set(sites)) != len(sites):
-            parser.error("Select distinct positive absorbing-site indices")
+        seen_sites = set()
+        for site in sites:
+            if site < 1 or site in seen_sites:
+                parser.error("Select distinct positive absorbing-site indices")
+            seen_sites.add(site)
 
         raw_name = options.name
         if not raw_name:
@@ -216,15 +221,16 @@ class XasPlotSample:
 
         raw_readers = []
         if show_raw or correct_energy or sites:
-            raw_readers = [
-                FdmTxt(path) for path in self._spectrum_paths(raw_name, ".txt", sites)
-            ]
+            raw_paths = self._spectrum_paths(raw_name, ".txt", sites)
+            for path in raw_paths:
+                reader = FdmTxt(path)
+                raw_readers.append(reader)
         convolved_readers = []
         if show_convolved or sites:
-            convolved_readers = [
-                FdmConv(path)
-                for path in self._spectrum_paths(conv_name, "_conv.txt", sites)
-            ]
+            conv_paths = self._spectrum_paths(conv_name, "_conv.txt", sites)
+            for path in conv_paths:
+                reader = FdmConv(path)
+                convolved_readers.append(reader)
 
         raw = None
         if raw_readers:
@@ -256,7 +262,7 @@ class XasPlotSample:
                 fermi_position = 0.0
             else:
                 xlabel = "Photon Energy [eV]"
-                fermi_position = raw.get_eedge() + raw.get_efermi()
+                _, fermi_position = average.energy_reference(input_file, raw)
 
         dos = []
         if options.dos:
@@ -280,7 +286,9 @@ class XasPlotSample:
             if not path.is_file():
                 path = Path(f"{filout}_obs.txt.nor")
             experiment = AthenaNor(path)
-            observed = (experiment.get_eng(), experiment.get_nor(), "obs.")
+            observed_energy = experiment.get_eng()
+            observed_intensity = experiment.get_nor()
+            observed = (observed_energy, observed_intensity, "obs.")
 
         if output is None:
             output = "XAS"
@@ -332,7 +340,10 @@ class XasPlotSample:
         """
         stem = prefix.removesuffix(suffix)
         if sites:
-            return [f"{stem}_{site}{suffix}" for site in sites]
+            paths = []
+            for site in sites:
+                paths.append(f"{stem}_{site}{suffix}")
+            return paths
         if prefix.endswith(".txt"):
             return [prefix]
         return [stem + suffix]
@@ -403,10 +414,12 @@ class XasPlotSample:
         ispin = input_file.get_ispin()
         if options.spin or options.dn:
             ispin = 2
-        readers = [
-            FdmSd(path, format_year=options.year, ispin=ispin).select_reader()
-            for path in self._spectrum_paths(prefix, "_sd0.txt", options.absorber)
-        ]
+        sd_paths = self._spectrum_paths(prefix, "_sd0.txt", options.absorber)
+        readers = DosPlotWorkflow.read_sd_files(
+            sd_paths,
+            format_year=options.year,
+            ispin=ispin,
+        )
 
         spins = [0]
         if options.dn and not options.up:
@@ -459,17 +472,22 @@ class XasPlotSample:
         Returns:
             list[tuple]: 指定されたエネルギー基準での曲線の並び。
         """
+        input_is_photon = input_file.get_energygpho()
         shifted = []
         for grid, intensity, label in curves:
             energy = AnalyzeFdmXas.energy_reference(
-                grid, raw, input_is_photon=input_file.get_energygpho(), fermi=fermi
+                grid,
+                raw,
+                input_is_photon=input_is_photon,
+                fermi=fermi,
             )
             shifted.append((energy, intensity, label))
         return shifted
 
 
 def main(argv=None):
-    return XasPlotSample().run(argv)
+    sample = XasPlotSample()
+    return sample.run(argv)
 
 
 if __name__ == "__main__":

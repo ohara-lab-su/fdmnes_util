@@ -4,12 +4,9 @@
 import argparse
 from pathlib import Path
 
-from fdmnes_util.analyze_fdm_xas import AnalyzeFdmXas
 from fdmnes_util.plot.plot_fdm_xas_ldos import PlotFdmXasLdos
-from fdmnes_util.fdm_conv import FdmConv
 from fdmnes_util.fdm_inp import FdmInp
-from fdmnes_util.fdm_sd import FdmSd
-from fdmnes_util.fdm_txt import FdmTxt
+from fdmnes_util.util.dos_plot_workflow import DosPlotWorkflow
 from fdmnes_util.fdmfile import Fdmfile
 
 __author__ = "Kengo NAKADA"
@@ -39,7 +36,7 @@ def main(argv=None):
     # SAE accepts --orbit, but this example always draws all the orbital panels.
     parser.add_argument("-l", "--orbit", help=argparse.SUPPRESS)
     parser.add_argument("--fermi", action="store_true")
-    parser.add_argument("--year", type=int, choices=[2016, 2020])
+    DosPlotWorkflow.add_sd_year_argument(parser)
     parser.add_argument("--output")
     options = parser.parse_args(argv)
 
@@ -55,41 +52,25 @@ def main(argv=None):
         parser.error("Filout is absent; specify --filout")
 
     prefix = inp_path.parent / filout
-    raw_xas = FdmTxt(Path(f"{prefix}.txt"))
-    conv = FdmConv(Path(f"{prefix}_conv.txt"))
-    sd = FdmSd(
-        Path(f"{prefix}_sd{options.atom}.txt"),
+    sd_path = Path(f"{prefix}_sd{options.atom}.txt")
+    data = DosPlotWorkflow.read_xas_ldos(
+        inp,
+        prefix,
+        sd_path,
         format_year=options.year,
         ispin=inp.get_ispin(),
-    ).select_reader()
-
-    xas_energy = AnalyzeFdmXas.energy_reference(
-        conv.get_eng(),
-        raw_xas,
-        input_is_photon=inp.get_energygpho(),
         fermi=options.fermi,
     )
     orbital_series = []
+    lmax = data.sd.get_lmax()
     orbitals = ("s", "p", "d")
     for orbital_index, orbital in enumerate(orbitals):
-        if orbital_index > sd.get_lmax():
+        if orbital_index > lmax:
             continue
 
-        density = sd.get_ldos(orbital)
-        dos_energy = AnalyzeFdmXas.energy_reference(
-            sd.get_eng(),
-            raw_xas,
-            input_is_photon=inp.get_energygpho(),
-            fermi=options.fermi,
-        )
+        density = data.sd.get_ldos(orbital)
         label = f"{options.atom}-{orbital}"
-        orbital_series.append((label, dos_energy, density))
-
-    # Photon-energy axes show the absolute Fermi marker. A relative axis
-    # places the Fermi level at zero.
-    fermi_position = raw_xas.get_eedge() + raw_xas.get_efermi()
-    if options.fermi:
-        fermi_position = 0.0
+        orbital_series.append((label, data.dos_energy, density))
 
     output = options.output
     if not output:
@@ -97,10 +78,10 @@ def main(argv=None):
 
     plotter = PlotFdmXasLdos()
     return plotter.plot(
-        (xas_energy, conv.get_xas()),
+        data.convolved,
         orbital_series,
         output,
-        fermi_position=fermi_position,
+        fermi_position=data.fermi_position,
         fermi=options.fermi,
     )
 

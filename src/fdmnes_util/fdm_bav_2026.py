@@ -277,3 +277,80 @@ class FdmBav2026:
         if levels:
             return max(levels)
         return None
+
+    def _get_ldos_sites_atoms(self):
+        """同一の Atom_selec 節で対称化原子の座標と等価原子表を照合する。"""
+        atoms = {}
+        counts = {}
+        found = False
+        table = None
+        for line in self.lines:
+            if line.lstrip().startswith("---- Atom_selec "):
+                if found:
+                    raise ValueError(f"Multiple Atom_selec sections: {self.path}")
+                found = True
+                table = "section"
+                continue
+            if table is None:
+                continue
+            if line.lstrip().startswith("---- "):
+                table = None
+                continue
+            fields = line.split()
+            if not fields:
+                table = "section"
+                continue
+            if fields[:6] == ["ia", "Z", "it", "igr", "ipr", "iap"]:
+                table = "positions"
+            elif fields[:3] == ["Atom", "ia_eq", "is_eq"]:
+                table = "equivalents"
+            elif table == "positions":
+                ia = int(fields[0])
+                if ia in atoms or len(fields) < 11:
+                    raise ValueError(f"Invalid Atom_selec row: {line}")
+                position = (float(fields[6]), float(fields[7]), float(fields[8]))
+                atoms[ia] = {
+                    "atomic_number": int(fields[1]),
+                    "igr": int(fields[3]),
+                    "position": position,
+                    "distance": float(np.linalg.norm(position)),
+                    "point_group": fields[10],
+                }
+            elif table == "equivalents":
+                ia = int(fields[0])
+                if ia in counts or len(fields) < 3 or len(fields) % 2 == 0:
+                    raise ValueError(f"Invalid equivalent atoms: {line}")
+                # 各等価原子に ia_eq と is_eq の一組が対応する。
+                pairs = np.asarray(fields[1:], dtype=int).reshape(-1, 2)
+                counts[ia] = len(pairs)
+        if not atoms or atoms.keys() != counts.keys():
+            raise ValueError(f"Incomplete Atom_selec tables: {self.path}")
+        for ia, atom in atoms.items():
+            atom["multiplicity"] = counts[ia]
+        return atoms
+
+    def _get_ldos_sites(self):
+        """SD 出力行に記録された ia と Z を使い、出力のある原子だけを返す。"""
+        atoms = self._get_ldos_sites_atoms()
+        pattern = re.compile(
+            r"Z\s*=\s*(\d+),\s*ia\s*=\s*(\d+),\s*ipr\s*=\s*\d+:\s+"
+            r"(\S+_sd\d+)(?:\.txt)?\s*$",
+        )
+        sites = {}
+        paths = set()
+        for line in self.lines:
+            match = pattern.search(line)
+            if not match:
+                continue
+            ia = int(match[2])
+            if ia not in atoms or atoms[ia]["atomic_number"] != int(match[1]):
+                raise ValueError(f"Inconsistent LDOS atom: {line.strip()}")
+            # 吸収原子の ia と SD の連番は一致するとは限らない。
+            path = self.path.parent / f"{Path(match[3]).name}.txt"
+            if ia in sites or path in paths:
+                raise ValueError(f"Duplicate LDOS mapping: {line.strip()}")
+            paths.add(path)
+            sites[ia] = dict(atoms[ia], path=path)
+        if not sites:
+            raise ValueError(f"No LDOS output records: {self.path}")
+        return sites

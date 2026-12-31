@@ -47,13 +47,15 @@ class OccupiedLdosSample:
 
         workflow = DosPlotWorkflow(projected=False, shade_occupied=True)
         parser = workflow.build_parser()
-        return workflow.plot(PlotFdmDos(), parser.parse_args(arguments))
+        options = parser.parse_args(arguments)
+        plotter = PlotFdmDos()
+        return workflow.plot(plotter, options)
 
     @staticmethod
     def _run_sd_file(argv):
         parser = argparse.ArgumentParser(description=__doc__)
         parser.add_argument("input", help="Path to the FDMNES *_sd*.txt file")
-        parser.add_argument("--year", type=int)
+        DosPlotWorkflow.add_sd_year_argument(parser)
         parser.add_argument("--orbital", default="p")
         parser.add_argument("--edge-offset", type=float, default=0.0)
         parser.add_argument("--fermi", type=float, default=0.0)
@@ -63,10 +65,11 @@ class OccupiedLdosSample:
         parser.add_argument("--output", default="LDOS_color.pdf")
         options = parser.parse_args(argv)
 
-        sd_file = FdmSd(options.input, format_year=options.year).select_reader()
+        sd_file = FdmSd(options.input, format_year=options.year)
+        reader = sd_file.select_reader()
         plotter = PlotFdmDos()
         result = plotter.plot_occupied_ldos(
-            sd_file,
+            reader,
             options.output,
             orbital=options.orbital,
             edge_offset=options.edge_offset,
@@ -79,7 +82,8 @@ class OccupiedLdosSample:
 
 
 def main(argv=None):
-    return OccupiedLdosSample().run(argv)
+    sample = OccupiedLdosSample()
+    return sample.run(argv)
 
 
 if __name__ == "__main__":

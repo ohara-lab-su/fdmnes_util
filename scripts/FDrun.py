@@ -6,10 +6,10 @@
 # --executable を省略する場合は PATH に fdmnes が必要。
 #
 # カレントディレクトリにある fdmfile.txt をそのまま使う。
-# ./FDrun.py
+# python FDrun.py
 #
 # 手元の Cu_inp.txt を位置引数で指定する。fdmfile.txt にはこの入力1件だけを記載する。
-# ./FDrun.py Cu_inp.txt
+# python FDrun.py Cu_inp.txt
 #
 # cu_run/Cu.inp を指定し、cu_run を作業ディレクトリにする。
 # /path/to/fdmnes は実行ファイルの実際のパスに置き換える。制限時間は300秒。
@@ -31,26 +31,25 @@ def main(argv=None):
         nargs="?",
         help="Calculation input (omitted: use the existing fdmfile.txt)",
     )
-    parser.add_argument("--fdmfile", action="store_true", help="Use the existing fdmfile.txt")
+    parser.add_argument(
+        "--fdmfile",
+        action="store_true",
+        help="Use the existing fdmfile.txt",
+    )
     parser.add_argument("--executable", default="fdmnes")
     parser.add_argument("--directory")
     parser.add_argument("--timeout", type=float)
     options = parser.parse_args(argv)
     if options.fdmfile and options.input is not None:
         parser.error("--fdmfile cannot be combined with a calculation input")
-    runner = FdmRun(options.executable, echo=True)
-    if options.fdmfile:
-        log = runner.run_fdmfile(
-            directory=options.directory,
-            timeout=options.timeout,
-        )
-    else:
-        log = runner.run(
-            options.input,
-            directory=options.directory,
-            timeout=options.timeout,
-        )
-    print(log)
+    # 入力を省略すると FdmRun が既存の fdmfile.txt を使う。
+    runner = FdmRun(options.executable)
+    result = runner.run(
+        options.input,
+        directory=options.directory,
+        timeout=options.timeout,
+    )
+    print(f"FDMNES exit status: {result.returncode}")
 
 
 if __name__ == "__main__":

@@ -10,6 +10,8 @@ SAE 原版の日付は2015年9月9日で、2018年8月17日に Python 2/3 に対
 
 import numpy as np
 
+from .util.spectrum import convert_energy, energy_grid, spectral_values
+
 
 class AnalyzeFdmAverage:
     """``*_sdN.txt`` や ``*_conv.txt`` を読んだリーダーから値を取得して平均する。"""
@@ -38,19 +40,13 @@ class AnalyzeFdmAverage:
             raise ValueError("The Fermi energy must be finite")
 
         absolute_fermi = edge_energy + fermi_energy
-        photon_mode = input_file.get_energygpho()
-
-        if photon_mode:
-            if fermi:
-                energy_shift = -absolute_fermi
-            else:
-                energy_shift = 0.0
-        else:
-            if fermi:
-                energy_shift = -fermi_energy
-            else:
-                energy_shift = edge_energy
-
+        energy_shift = convert_energy(
+            0.0,
+            edge_energy,
+            fermi_energy,
+            input_is_photon=input_file.get_energygpho(),
+            fermi=fermi,
+        )
         return energy_shift, absolute_fermi
 
     def average(self, readers, value_method, *, divisor=None, **kwargs):
@@ -80,13 +76,7 @@ class AnalyzeFdmAverage:
         sum_values = None
 
         for reader in readers:
-            energy = np.asarray(reader.get_eng(), dtype=float)
-            if energy.ndim != 1:
-                raise ValueError("Energy grid must be one-dimensional")
-            if energy.size == 0 and reference_energy is None:
-                raise ValueError("Energy grid must not be empty")
-            if not np.all(np.isfinite(energy)):
-                raise ValueError("Energy grid contains non-finite values")
+            energy = energy_grid(reader.get_eng())
             # 最初の計算を基準にし、各計算のエネルギー軸を一度だけ取得する。
             if reference_energy is None:
                 reference_energy = energy
@@ -96,13 +86,7 @@ class AnalyzeFdmAverage:
                 raise ValueError("Energy grids differ between calculations")
 
             accessor = getattr(reader, value_method)
-            values = np.asarray(accessor(**kwargs), dtype=float)
-            if values.ndim == 0:
-                raise ValueError("Spectrum values must have an energy dimension")
-            if not np.all(np.isfinite(values)):
-                raise ValueError("Spectrum contains non-finite values")
-            if values.shape[0] != reference_energy.shape[0]:
-                raise ValueError("Energy and data lengths differ")
+            values = spectral_values(accessor(**kwargs), reference_energy.size)
 
             if sum_values is None:
                 sum_values = np.zeros_like(values, dtype=float)

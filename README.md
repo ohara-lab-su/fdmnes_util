@@ -30,8 +30,8 @@ Classes are organized by file format, with reading and writing operations for a 
 | --- | --- | --- |
 | `*.inp` | `FdmInp` | Calculation parameters, `Filout`, and crystal information |
 | `fdmfile.txt` | `Fdmfile` | List of multiple calculation input files |
-| `*_bav.txt` | `FdmBav2016` / `FdmBav2020` | Calculation logs, atomic information, and energies |
-| `*_sd*.txt` | `FdmSd2016` / `FdmSd2020` | LDOS, PDOS, TDOS, etc. |
+| `*_bav.txt` | `FdmBav2016` / `FdmBav2020` / `FdmBav2026` | Calculation logs, atomic information, and energies |
+| `*_sd*.txt` | `FdmSd2016` / `FdmSd2020` / `FdmSd2026` | LDOS, PDOS, TDOS, etc. |
 | `*.txt` | `FdmTxt` | XANES spectra |
 | `*_conv.txt` | `FdmConv` | Convolved spectra |
 
@@ -193,7 +193,7 @@ The earlier utilities were written as shell scripts and similar tools. I moved t
 
 You can reuse the underlying methods in your own Python programs. For example, `AnalyzeFdmAverage.average()` averages site-resolved XAS and `PlotFdmXas.plot_composite()` can draw a combined XAS and LDOS figure. Some SAE operations and usage examples are still being refined, and I plan to improve them as I use the library in calculations and analysis.
 
-Run `fdmnes_util install script` to copy all 33 scripts. To copy one script, use its name from the table without the extension, for example `fdmnes_util install FDrun`. Run `fdmnes_util install script list` for a terminal listing of names and descriptions. [Script guide](docs/en/scripts.md)
+Run `fdmnes_util install script` to copy all 34 scripts. To copy one script, use its name from the table without the extension, for example `fdmnes_util install FDrun`. Run `fdmnes_util install script list` for a terminal listing of names and descriptions. [Script guide](docs/en/scripts.md)
 
 | Script name | Purpose | Main classes |
 | --- | --- | --- |
@@ -229,6 +229,7 @@ Run `fdmnes_util install script` to copy all 33 scripts. To copy one script, use
 | [`fdMulti_3`](scripts/fdMulti_3.py) | Compare three calculations aligned at the Fermi level | `FdmTxt`, `FdmSd`, `PlotFdmDos` |
 | [`fdPDOS_XAS_av`](scripts/fdPDOS_XAS_av.py) | Plot site-averaged PDOS and XAS | `AnalyzeFdmAverage`, `FdmSd`, `PlotFdmAverage` |
 | [`fdXAS`](scripts/fdXAS.py) | Plot convolved XAS | `FdmConv`, `PlotFdmXas` |
+| [`fdXAS_LDOS`](scripts/fdXAS_LDOS.py) | Plot XANES before and after convolution with absorber p-LDOS | `FdmBav`, `DosPlotWorkflow`, `PlotFdmXasLdos` |
 | [`fdXAS_specified`](scripts/fdXAS_specified.py) | Plot XAS relative to the Fermi level | `FdmTxt`, `FdmConv`, `AnalyzeFdmXas`, `PlotFdmXas` |
 
 ## Rebuilding the original scripts
@@ -244,10 +245,10 @@ Not all functions of the 28 scripts have been reproduced yet. Progress and comma
 
 ## Plotting package
 
-Plotting classes live in `fdmnes_util.plot`, separately from command-line entry points. `FDplot_XAS_LDOS` produces a stacked XAS and site-resolved LDOS figure. Select the verified SD layout explicitly with `--year 2016` or `--year 2020`.
+Plotting classes live in `fdmnes_util.plot`, separately from command-line entry points. `FDplot_XAS_LDOS` produces a stacked XAS and site-resolved LDOS figure. Omit `--year` for header detection or specify 2016, 2020 or 2026.
 ## Rebuilding `fdLDOS0_specified`
 
-The command retains the original `--emin`, `--emax`, and `--dmax` options and plots p-orbital LDOS. Rather than fixing the results directory, it uses `Filout` from the input file. Reading is handled by the version-specific `FdmSd2016` or `FdmSd2020` class, and plotting by `PlotFdmDos`.
+The command retains the original `--emin`, `--emax`, and `--dmax` options and plots p-orbital LDOS. Rather than fixing the results directory, it uses `Filout` from the input file. Reading is handled by the version-specific `FdmSd2016`, `FdmSd2020` or `FdmSd2026` class, and plotting by `PlotFdmDos`.
 
 ```console
 python fdLDOS0_specified.py -i read_pdb.inp --year 2020 --emin -10 --emax 20 --dmax 3
@@ -270,14 +271,14 @@ python FDvasp2fdm.py -i POSCAR
 `FDvasp2fdm.py` creates a structure file and `read_pdb.inp` with calculation parameters from POSCAR. `FdmInp` generates the input file, while `FdmStructure` writes the crystal structure.
 ## File-based classes
 
-Modules and classes are organized by FDMNES file format, rather than by read/write operations. For example, `FdmInp` in `fdm_inp.py` and `Fdmfile` in `fdmfile.py` handle operations for their respective formats. BAV and SD retain separate 2016 and 2020 classes for their differing formats.
+Modules and classes are organized by FDMNES file format, rather than by read/write operations. For example, `FdmInp` in `fdm_inp.py` and `Fdmfile` in `fdmfile.py` handle operations for their respective formats. BAV and SD retain separate 2016, 2020 and 2026 classes for their differing formats.
 ## CIF conversion example
 
 Added `FDcif2fdm.py`. The original SAE script reads CIF but only prints `bug version`; the conversion here is a new extension, not a faithful reconstruction of a working original. It uses ASE through `Cif` and `FdmStructure`.
 
 ### Selecting an SD format
 
-Select the verified SD layout explicitly with `FdmSd(..., format_year=2016).select_reader()` or `format_year=2020`. Unverified years are not automatically treated as the 2020 layout.
+`FdmSd(path, format_year=None).select_reader()` detects the layout from the column names. To specify a layout, pass 2016, 2020 or 2026 as `format_year`. The SD layout can differ from the program revision year.
 
 ### Averaging PDOS across calculations (v28)
 

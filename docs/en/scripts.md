@@ -1,6 +1,6 @@
 # Script guide
 
-Run `python <filename> --help` for arguments to the commands in `scripts/`. Filenames are case-sensitive. Configure the two rutile TiO₂ examples in `example/` by editing their Python source. `make_input.py` generates the input. `run_fdmnes.py` regenerates it from the current settings and runs the calculation. To use a saved input, switch the commented lines in the runner. [Usage guide](usage.md)
+Run `python <filename> --help` for commands in `scripts/` that accept arguments. Filenames are case-sensitive. Configure the two rutile TiO₂ examples in `example/` by editing their Python source. `make_input.py` generates the input. `run_fdmnes.py` regenerates it from the current settings and runs the calculation. To use a saved input, switch the commented lines in the runner. [Usage guide](usage.md)
 
 ## How SAE used these scripts
 
@@ -500,6 +500,19 @@ python fdXAS.py -i Fe_conv.txt -o Fe_XAS.pdf
 
 **Changes from SAE**
 The current script retains `-i` from SAE and adds `-o` for the output name. `FdmConv` and `PlotFdmXas` handle reading and plotting.
+
+### `fdXAS_LDOS.py`
+
+Run in a completed 2026 single-site calculation directory containing one input in `fdmfile.txt`, the input file, BAV log, both spectra and all SD files from `Density_all`. This script does not run FDMNES.
+
+`FDplot_XAS_LDOS.py` uses a specified SD number. The editable `fdXAS_LDOS.py` checks the BAV completion record and SD file set and identifies the central atom. For a sample other than the Ti K-edge example, edit the title, display range `NEAR` and scaling intervals `XAS_SCALE` and `LDOS_SCALE`.
+
+```bash
+fdmnes_util install fdXAS_LDOS
+python fdXAS_LDOS.py
+```
+
+The figure shows XANES before and after convolution and absorber p-LDOS. It is saved as `01_xanes_ldos.png` and displayed. If `E_Fermi` is absent, the plot uses the absorption edge as reference and omits the Fermi marker.
 
 ### `fdXAS_specified.py`
 

@@ -58,6 +58,8 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, List, Optional, Tuple, Union
 
+from .util.result_file_operations import ResultFileOperations
+
 if TYPE_CHECKING:
     from .fdm_bav_2016 import FdmBav2016
     from .fdm_bav_2020 import FdmBav2020
@@ -182,3 +184,91 @@ class FdmBav:
     def get_lmax(self):
         """原子リストにある軌道角運動量の最大値を返す。"""
         return self._reader.get_lmax()
+
+    def has_total_time(self) -> bool:
+        """ログ末尾に Total time の記録があるかを返す。各出力の有無は別に確認する。"""
+        remaining = 4096
+        for line in reversed(self.lines):
+            remaining -= len(line) + 1
+            if remaining < 0:
+                break
+            if re.match(r"\s*Total time\s*=", line, re.I):
+                return True
+        return False
+
+    def get_ldos_sites(self, *, check_files=False, require_complete=False):
+        """対称化クラスタの原子番号 ia をキーに LDOS 出力の情報を返す。
+
+        Args:
+            require_complete: True なら計算終了の Total time を必須とする。
+            check_files: 同じ出力接頭辞の SD ファイルをログと照合し、欠落・余分・空を検出する。
+
+        Returns:
+            dict: 値は atomic_number、igr（元構造の原子番号）、position（Å）、
+                distance（原点からの距離、Å）、point_group、multiplicity、
+                path（SD ファイルの Path）を持つ辞書。
+
+        Raises:
+            NotImplementedError: 原子対応表の書式を確認していない版の場合。
+            ValueError: ログの対応が不明、または余分なファイルや空ファイルがある場合。
+            FileNotFoundError: 確認対象のファイルが存在しない場合。
+        """
+        if require_complete and not self.has_total_time():
+            raise ValueError(f"Total time がありません: {self.path}")
+        reader = self._reader
+        read_sites = getattr(reader, "_get_ldos_sites", None)
+        if read_sites is None:
+            raise NotImplementedError(f"Unsupported Atom_selec layout: {self.revision}")
+        sites = read_sites()
+        if check_files:
+            self._get_ldos_sites_check_files(sites)
+        return sites
+
+    def get_center_ldos_path(self, *, require_complete=False, ia=None):
+        """SD 一式を照合し、原点の原子に対応するファイルを返す。
+
+        ia を指定した場合はその原子が中心か確認し、異なれば None を返す。
+        未指定なら中心が一意に決まらない場合に ValueError を送出する。
+        """
+        sites = self.get_ldos_sites(
+            check_files=True,
+            require_complete=require_complete,
+        )
+        if ia is not None:
+            if ia not in sites or sites[ia]["distance"] != 0:
+                return None
+            return sites[ia]["path"]
+
+        paths = []
+        for site in sites.values():
+            if site["distance"] == 0:
+                paths.append(site["path"])
+        if len(paths) != 1:
+            raise ValueError("BAV から中心原子を一意に特定できません。")
+        return paths[0]
+
+    def _get_ldos_sites_check_files(self, sites):
+        """件数が同じでも名前の入れ違いがあれば両方の差分を示す。"""
+        expected = set()
+        for site in sites.values():
+            expected.add(site["path"])
+
+        # 別名で保存したログでは、記録された SD 名から出力接頭辞を得る。
+        stem = self.path.name.removesuffix("_bav.txt")
+        if stem == self.path.name:
+            stem = min(expected).name.rsplit("_sd", 1)[0]
+        outputs = ResultFileOperations(self.path.parent / stem)
+        actual = set(outputs.sd_outputs())
+        missing = sorted(expected - actual)
+        extra = sorted(actual - expected)
+        if missing or extra:
+            detail = (
+                f"{self.path}: expected {len(expected)} SD files, found {len(actual)}"
+                f", missing={missing}, extra={extra}"
+            )
+            if missing:
+                raise FileNotFoundError(detail)
+            raise ValueError(detail)
+        for path in expected:
+            if not path.is_file() or not path.stat().st_size:
+                raise ValueError(f"Empty LDOS file: {path}")

@@ -1,6 +1,6 @@
 # スクリプトガイド
 
-`scripts/` のコマンド引数は `python <ファイル名> --help` で確認できます。ファイル名の大文字・小文字を区別してください。`example/` のルチル TiO₂ の2本は Python ソース内で設定します。`make_input.py` は入力作成、`run_fdmnes.py` は現在の設定で入力を再生成して計算を実行します。既存の入力を使う場合は実行側のコメントで切り替えます。 [利用手順](usage.md)
+`scripts/` の引数対応コマンドの使い方は `python <ファイル名> --help` で確認できます。ファイル名の大文字・小文字を区別してください。`example/` のルチル TiO₂ の2本は Python ソース内で設定します。`make_input.py` は入力作成、`run_fdmnes.py` は現在の設定で入力を再生成して計算を実行します。既存の入力を使う場合は実行側のコメントで切り替えます。 [利用手順](usage.md)
 
 ## SAE での位置づけ
 
@@ -500,6 +500,19 @@ python fdXAS.py -i Fe_conv.txt -o Fe_XAS.pdf
 
 **原本からの変更点**
 入力の `-i` は原本を継承し、出力名の `-o` を追加しました。読み込みと作図は `FdmConv` と `PlotFdmXas` が担当します。
+
+### `fdXAS_LDOS.py`
+
+2026年形式の単一サイト計算で、入力を1件登録した `fdmfile.txt`、入力ファイル、BAV、畳み込み前後のスペクトル、`Density_all` の SD 一式があるディレクトリで実行します。計算は起動しません。
+
+`FDplot_XAS_LDOS.py` は指定した SD 番号を使います。`fdXAS_LDOS.py` は BAV の終了記録と SD 一式を照合し、中心原子を特定します。Ti K端の例を別の試料に使うときは、表題と表示範囲 `NEAR`、縦軸の評価区間 `XAS_SCALE` と `LDOS_SCALE` を編集してください。
+
+```bash
+fdmnes_util install fdXAS_LDOS
+python fdXAS_LDOS.py
+```
+
+畳み込み前後の XANES と吸収原子の p-LDOS を `01_xanes_ldos.png` に保存して表示します。`E_Fermi` が未記録の場合は吸収端基準で描き、フェルミ準位の線を省きます。
 
 ### `fdXAS_specified.py`
 
