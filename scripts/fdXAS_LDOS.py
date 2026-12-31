@@ -3,11 +3,10 @@
 
 from pathlib import Path
 
-from fdmnes_util.fdm_bav import FdmBav
+from fdmnes_util.analyze_fdm_xas_ldos import AnalyzeFdmXasLdos
 from fdmnes_util.fdm_inp import FdmInp
 from fdmnes_util.fdmfile import Fdmfile
 from fdmnes_util.plot.plot_fdm_xas_ldos import PlotFdmXasLdos
-from fdmnes_util.util.dos_plot_workflow import DosPlotWorkflow
 
 # run_fdmnes.py が書いた単一ジョブの結果を使う。計算は起動しない。
 DIRECTORY = Path(__file__).resolve().parent
@@ -30,13 +29,9 @@ def main():
     filout = inp.get_filout()
     if inp.get_allsite() or not filout:
         raise ValueError("Filout を指定した単一サイトの入力を選んでください。")
-    prefix = DIRECTORY / filout
-    log = FdmBav(f"{prefix}_bav.txt")
-    sd_path = log.get_center_ldos_path(require_complete=True)
-    data = DosPlotWorkflow.read_xas_ldos(
-        inp,
-        prefix,
-        sd_path,
+    analysis = AnalyzeFdmXasLdos(inp)
+    data = analysis.spectra(
+        analysis.center_sd,
         fermi=True,
         raw_column="<xanes>",
         per_absorber=True,

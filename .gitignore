@@ -20,3 +20,6 @@ AGENTS.md
 HANDOFF*.md
 *_HANDOFF*.md
 /update_*.sh
+
+# GitHub Pages and local preview output
+/_build/

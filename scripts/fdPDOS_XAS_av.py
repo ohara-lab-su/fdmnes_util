@@ -240,12 +240,13 @@ def main(argv=None):
     xlabel = "Photon Energy [eV]"
     if options.input is not None:
         if options.raw_xas_files is not None:
-            reference_raw = options.raw_xas_files[0]
-        if reference_raw is None:
+            reference_spectrum = raw_xas_readers[0]
+        elif reference_raw is not None:
+            reference_spectrum = FdmTxt(reference_raw)
+        else:
             parser.error("--input requires --raw-xas-files for energy metadata")
 
         input_file = FdmInp(options.input)
-        reference_spectrum = FdmTxt(reference_raw)
         reference_shift, absolute_fermi = analyzer.energy_reference(
             input_file,
             reference_spectrum,

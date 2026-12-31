@@ -232,6 +232,10 @@ class FdmInp:
         """2026形式の入力に Green が指定されているかを返す。"""
         return "green" in self._editable_reader().tags
 
+    def get_quadrupole(self):
+        """2026年形式の有効な Quadrupole 指定の有無を返す。"""
+        return "quadrupole" in self._editable_reader().tags
+
     def set_quadrupole(self, enabled: bool = True):
         """双極子・四重極の交差項と四重極・四重極の項を追加する。
 

@@ -279,18 +279,20 @@ class FdmBav:
             check_files=True,
             require_complete=require_complete,
         )
+        center = self.select_ldos_center(sites, ia=ia)
+        return center["path"] if center is not None else None
+
+    @staticmethod
+    def select_ldos_center(sites, *, ia=None):
+        """読取済みの対称化クラスタで中心を選ぶ。ia は元構造の Absorber と区別する。"""
         if ia is not None:
             if ia not in sites or sites[ia]["distance"] != 0:
                 return None
-            return sites[ia]["path"]
-
-        paths = []
-        for site in sites.values():
-            if site["distance"] == 0:
-                paths.append(site["path"])
-        if len(paths) != 1:
+            return sites[ia]
+        centers = [site for site in sites.values() if site["distance"] == 0]
+        if len(centers) != 1:
             raise ValueError("BAV から中心原子を一意に特定できません。")
-        return paths[0]
+        return centers[0]
 
     def _get_ldos_sites_check_files(self, sites):
         """件数が同じでも名前の入れ違いがあれば両方の差分を示す。"""

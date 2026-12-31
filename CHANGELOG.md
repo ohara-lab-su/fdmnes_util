@@ -8,6 +8,23 @@
 
 The [Japanese changelog](CHANGELOG.ja.md) is the source for this translation.
 
+## v0.1.22 (2026-12-31)
+
+- `AnalyzeFdmXasLdos` reads raw and convolved XAS and the LDOS of the absorber
+  and its neighbors from one calculation. Keep each original energy grid or
+  interpolate the curves onto a grid you specify.
+  <!-- K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- `compare_transitions()` checks inputs, site multiplicities and run logs for
+  dipole-only and quadrupole-enabled calculations. It verifies the transition
+  terms before interpolation. Use `compare_convolutions()` to compare convolved
+  spectra from the finite difference and Green function methods.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- Four bundled scripts now share energy conversion, SD column checks and
+  averaging, and XAS and LDOS retrieval, or reuse an open raw XAS reader.
+  `PlotFdmXasLdos` lets you choose separate display and scaling intervals
+  and match the vertical limits of multiple panels.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.1.21 (2026-12-31)
 
 - Read the calculation method, energy settings and polarization-resolved absorption from logs produced by the November 5, 2026 revision of FDMNES.

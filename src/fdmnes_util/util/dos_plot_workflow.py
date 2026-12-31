@@ -6,26 +6,15 @@ DosPlotWorkflow は ``<Filout>.txt`` や ``*_conv.txt`` を各リーダーに渡
 """
 import argparse
 from pathlib import Path
-from typing import NamedTuple, Optional
 
 from ..analyze_fdm_average import AnalyzeFdmAverage
+from ..analyze_fdm_xas_ldos import AnalyzeFdmXasLdos, XasLdosData as XasLdosData
 from ..fdm_conv import FdmConv
 from ..fdm_inp import FdmInp
 from ..fdm_sd import SD_FORMAT_YEARS, FdmSd
 from ..fdm_txt import FdmTxt
 from ..fdmfile import Fdmfile
 from .spectrum import divide_intensity
-
-
-class XasLdosData(NamedTuple):
-    """各曲線の独立した格子と、共通のエネルギー基準の情報。"""
-
-    raw: Optional[tuple]
-    convolved: tuple
-    dos_energy: object
-    sd: object
-    fermi_position: float
-    has_efermi: bool
 
 
 class DosPlotWorkflow:
@@ -86,58 +75,8 @@ class DosPlotWorkflow:
             groups.extend(components[orbital])
         return groups
 
-    @staticmethod
-    def read_xas_ldos(
-        inp,
-        prefix,
-        sd_path,
-        *,
-        format_year=None,
-        ispin=1,
-        fermi=False,
-        raw_column=None,
-        per_absorber=False,
-    ):
-        """単一計算の XAS と LDOS をそれぞれの格子で共通の基準に移す。
-
-        prefix は Filout のパス。sd_path は選択済みの SD ファイル。
-        raw_column を省略すると畳み込み前の強度列は取得しない。
-        per_absorber は XAS のみに適用する。
-
-        Returns:
-            XasLdosData: 畳み込み前の曲線または None、畳み込み後の曲線、
-                LDOS のエネルギー、SD リーダー、軸上のフェルミ準位、
-                フェルミ準位の記録の有無。エネルギー単位は eV。
-        """
-        raw = FdmTxt(f"{prefix}.txt")
-        conv = FdmConv(f"{prefix}_conv.txt")
-        sd_file = FdmSd(sd_path, format_year=format_year, ispin=ispin)
-        sd = sd_file.select_reader()
-        analyzer = AnalyzeFdmAverage()
-        shift, marker = analyzer.energy_reference(inp, raw, fermi=fermi)
-        if fermi:
-            marker = 0.0
-
-        raw_curve = None
-        if raw_column is not None:
-            signal = raw.get_xas_by_name(raw_column)
-            if per_absorber:
-                signal = raw.xas_per_absorber(signal)
-            raw_curve = (raw.get_eng() + shift, signal)
-
-        intensity = conv.get_xas()
-        if per_absorber:
-            intensity = raw.xas_per_absorber(intensity)
-        conv_curve = (conv.get_eng() + shift, intensity)
-        dos_energy = sd.get_eng() + shift
-        return XasLdosData(
-            raw=raw_curve,
-            convolved=conv_curve,
-            dos_energy=dos_energy,
-            sd=sd,
-            fermi_position=marker,
-            has_efermi=raw.has_efermi(),
-        )
+    # 既存コマンドの呼び出しも、同じ解析クラスを使う。
+    read_xas_ldos = staticmethod(AnalyzeFdmXasLdos.read_xas_ldos)
 
     def build_parser(self):
         """DOS 描画コマンドの SAE 共通オプションを定義する。

@@ -252,7 +252,7 @@ class XasPlotSample:
         if show_convolved:
             spectra.append(convolved_curve)
         if correct_energy:
-            spectra = self._shift_curves(spectra, input_file, raw, options.fermi)
+            spectra = AnalyzeFdmXas.shift_curves(spectra, input_file, raw, options.fermi)
 
         xlabel = "Energy (eV)"
         fermi_position = None
@@ -444,45 +444,11 @@ class XasPlotSample:
                     label += (" up", " down")[spin]
                 curves.append((grid, density, label))
         if options.absorber:
-            columns = getattr(readers[0], "columns", None)
-            if columns is None:
-                columns = readers[0].header
-            for reader in readers[1:]:
-                names = getattr(reader, "columns", None)
-                if names is None:
-                    names = reader.header
-                if names != columns:
-                    raise ValueError("SD column labels differ between absorbing sites")
-            grid, densities = average.average(readers, "get_densities", divisor=divisor)
+            columns, grid, densities = average.average_sd(readers, divisor=divisor)
             FdmSd.write_table(f"{filout}_0_sd0.txt", columns, grid, densities)
         if not options.nonsubtract:
-            curves = self._shift_curves(curves, input_file, raw, options.fermi)
+            curves = AnalyzeFdmXas.shift_curves(curves, input_file, raw, options.fermi)
         return curves
-
-    @staticmethod
-    def _shift_curves(curves, input_file, raw, fermi):
-        """計算 XAS のメタデータに基づいて各曲線のエネルギー格子を移動する。
-
-        Args:
-            curves: エネルギー、強度、ラベルの組の並び。
-            input_file: 計算条件とエネルギー基準を読む FdmInp。
-            raw: 吸収端とフェルミエネルギーを保持する生 XAS リーダー。
-            fermi: True の場合はフェルミ準位基準、False の場合は光子エネルギー基準。
-
-        Returns:
-            list[tuple]: 指定されたエネルギー基準での曲線の並び。
-        """
-        input_is_photon = input_file.get_energygpho()
-        shifted = []
-        for grid, intensity, label in curves:
-            energy = AnalyzeFdmXas.energy_reference(
-                grid,
-                raw,
-                input_is_photon=input_is_photon,
-                fermi=fermi,
-            )
-            shifted.append((energy, intensity, label))
-        return shifted
 
 
 def main(argv=None):

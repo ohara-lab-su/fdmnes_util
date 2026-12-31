@@ -14,7 +14,7 @@ Read, inspect, and generate FDMNES calculation inputs.
 
 Input files have no revision line. Use `FdmInp(filename, format_year=2026)` for extended input. The default is 2016. `get_absorbers()` returns site indices, and `get_calculations()` returns (filename, weight, shift, cutoff) records. `FdmInp.write(..., format_year=2026)` accepts `absorber=[1, 2]`, `density_complex=True`, and `lmax_dosout=3`. `FdmInp.write_convolution(filename, calculations, *, output, format_year=2026, header=False, energy_step=None, per_atom=False)` writes a combined convolution input. Each calculation is a (raw XAS path, weight, shift in eV) tuple.
 
-Use `format_year=2026` for the setters and for `get_range()`, `get_edge()`, `get_radius()`, `get_green()`, and `get_spgroup()`.
+Use `format_year=2026` for the setters and for `get_range()`, `get_edge()`, `get_radius()`, `get_green()`, `get_quadrupole()`, and `get_spgroup()`.
 
 | Method and parameter defaults | Parameter meanings | Return value |
 | --- | --- | --- |
@@ -28,6 +28,7 @@ Use `format_year=2026` for the setters and for `get_range()`, `get_edge()`, `get
 | `set_absorber(absorber)` / `get_absorber()` / `get_absorbers()` | One-based atom row from the structure, or a sequence of row numbers. | Setter returns the updated input. Getters return the first index or the list of indices. |
 | `set_filout(prefix)` / `get_filout()` | Output filename prefix. Relative paths are resolved from the working directory. | Setter returns the updated input. Getter returns the specified prefix or an empty string. |
 | `set_green()` / `get_green()` | Adds `Green` to select multiple scattering with a muffin-tin potential. | Setter returns the updated input. Getter reports whether `Green` is present. |
+| `get_quadrupole()` | Inspect the active keywords in a 2026 input. | `True` if `Quadrupole` is present, otherwise `False`. |
 | `set_convolution(enabled=True)` / `get_convolution()` | Broadening with the arctangent model. | Setter returns the updated input. Getter reports whether the keyword is present. |
 | `set_spgroup(space_group)` / `get_spgroup()` | Full space-group symbol or number used to expand inequivalent atom rows. | Setter returns the updated input. Getter returns the input notation or an empty string. |
 | `set_block(keyword, *rows, old_rows=None)` | Compatible entry point for existing callers. Takes the same arguments as `set_keyword()`. | Updated `FdmInp`. |
@@ -224,6 +225,7 @@ Select the format-specific parser for a site-resolved DOS file. For files such a
 | --- | --- | --- |
 | `__init__(filename, *, format_year, ispin=1, weight=None)` | `filename` Path to the FDMNES site-resolved DOS file. `format_year` Supported SD layout year (2016, 2020 or 2026), or None to inspect the SD column names. `ispin` Number of spin channels for the 2016 layout. `weight` Optional divisor for density and integral columns. | None. |
 | `select_reader()` | — | FdmSd2016, FdmSd2020, or FdmSd2026. |
+| `columns` | Read-only property. | Column names in file order, including energy. The 2016 reader also retains `header`. |
 | `format_from_bav(filename)` (static) | `filename` Path to the companion BAV file. This legacy method estimates the layout from the revision. | int: Supported SD layout year. |
 | `write_table(filename, columns, grid, densities)` (static) | `filename` Destination SD filename. `columns` Column names, beginning with the energy label. `grid` Original energy grid in eV. `densities` Averaged density and integral columns, without energy. | None. Writes the SD table. |
 
@@ -312,6 +314,7 @@ Each version reader parses its own BAV records. `FdmBav` selects the reader from
 | `get_scf_history()` | — | list[tuple[int, float \| None]]. Cycle numbers and total energies (eV) for the 2026 release. A missing energy is None. An unavailable history is an empty list. |
 | `get_xas_conditions()` | Read the method, transitions, energy levels and convolution settings from a November 5, 2026 log. | A dictionary containing `green`, `dipole` and `quadrupole` (booleans) and `cut`, `fermi`, `gamma_hole`, `convolution_cut` and `shift` (eV). Raises `ValueError` for an ambiguous method or missing energy or convolution settings. |
 | `get_xas_components()` | Read the polarization-resolved XANES table at each energy in the same log format. | `(energy, components)`. For example, `components["total"]["<xanes>"]` gives the isotropic average in the log's units. Quadrupole runs also provide `E1E1`, `E1E2` and `E2E2`. Raises `ValueError` if the table is missing or its columns change. |
+| `select_ldos_center(sites, *, ia=None)` | Output of `get_ldos_sites()` and an optional cluster index. | The site record at 0 Å, or `None` if the specified index is not the center. Without an index, a missing or ambiguous center raises `ValueError`. |
 | `select_ldos_shell(sites, atomic_number, radius)` (static) | Pass the result of `get_ldos_sites()`. Select atoms with atomic number Z equal to `atomic_number` and a distance from the absorber greater than 0 Å and at most `radius` (Å). | A list of `(ia, site)` pairs sorted by increasing distance, then by cluster index `ia`. Equivalent atoms remain grouped. |
 
 `cut` is the cutoff reported with the energy levels. `convolution_cut` is the cutoff used for convolution.
@@ -518,6 +521,7 @@ Average data from independent calculations on a shared energy grid.
 | --- | --- | --- |
 | `energy_reference(input_file, spectrum, fermi=False)` | `input_file` FdmInp instance describing the calculation mode. `spectrum` FdmTxt instance containing edge and Fermi energies. `fermi` If True, use the Fermi-relative energy reference. Otherwise, use photon energy. | tuple[float, float]: Energy-axis shift and absolute Fermi position in the photon-energy reference, both in eV. |
 | `average(readers, value_method, *, divisor=None, **kwargs)` | `readers` Nonempty sequence of FDMNES output objects. `value_method` Name of the data access method on each object. `divisor` Optional positive divisor for the sum, used for SAE's per-atom normalization. Defaults to the number of readers. `**kwargs` Arguments passed to the selected data access method. | tuple[numpy.ndarray, numpy.ndarray]: Energy and mean values. |
+| `average_sd(readers, *, divisor=None)` | SD readers with matching column names, column order and energy grids. The divisor defaults to the reader count. | Column names, common grid and averaged densities and integrals. |
 
 **Example**
 
@@ -539,6 +543,10 @@ Numerical analysis of FDMNES absorption spectra.
 | --- | --- | --- |
 | `average(spectra, weights=None)` (static) | Supply raw or convolved XAS readers or `(energy, intensity)` tuples of 1D arrays. Use a common grid and consistent units. `weights` supplies one relative weight per spectrum and defaults to equal weights. | The common energy grid and mean intensity. Readers contribute their first absorption column. Raises `ValueError` for different grids or a zero sum of weights. |
 | `transition_terms(log, raw, *, dipole=None, column="<xanes>", scale=1.0)` (static) | Supply `FdmBav` and `FdmTxt` from the same quadrupole run, an optional dipole-only `FdmTxt`, the polarization column name and an intensity scale factor. | An array of intensities per absorber with three rows and one column per energy point. The rows are dipole `E1E1`, interference `E1E2` and quadrupole `E2E2`, in that order. |
+| `polarization_components(log, raw, *, scale=1.0)` | Checks the three-direction mean against isotropic raw XAS. | Original grid and three intensity columns per absorber in (100), (010), (001) order. |
+| `xas_curves(raw, conv, *, raw_column=None, shift=0.0, per_absorber=False, scale=1.0, grid=None, bounds="raise")` | Shifts the axes and interpolates only if a grid is supplied. | Raw and convolved (energy, intensity) pairs. The first result is `None` if the raw column is omitted. |
+| `shift_curves(curves, input_file, raw, fermi)` | Converts axes using the input and raw XAS. | List of (energy, intensity, label) tuples preserving intensities and labels. |
+| `normalize_peak(energy, signal, limits=None)` | A closed interval, defaulting to the full range. | Full spectrum divided by the maximum intensity in that interval. |
 | `photon_energy(convolution, raw_xas, *, subtract_fermi=False, fermi_energy=None)` (static) | `convolution` `FdmConv` containing the convolved energy grid. `raw_xas` `FdmTxt` supplying the absorption-edge energy. `subtract_fermi` Subtract the Fermi-energy offset when True. `fermi_energy` Fermi-energy offset in eV, when subtraction is used. | tuple[numpy.ndarray, numpy.ndarray]: Converted energy and XAS. |
 | `fermi_relative_convolution(convolution, raw_xas)` (static) | `convolution` Reader for the convolved FDMNES spectrum. `raw_xas` Reader for the corresponding non-convolved spectrum. | tuple[numpy.ndarray, numpy.ndarray]: Fermi-relative energy and absorption intensity, in the original row order. |
 | `energy_reference(energy, raw_xas, *, input_is_photon, fermi)` (static) | `energy` Energy values in the file's original reference frame. `raw_xas` Raw spectrum providing edge and Fermi energies. `input_is_photon` Whether the input uses the Energpho keyword. `fermi` Whether to return a Fermi-relative energy grid. | numpy.ndarray: Energy grid in the requested reference frame, in eV. |
@@ -575,6 +583,75 @@ e1e1, e1e2, e2e2 = AnalyzeFdmXas.transition_terms(
 
 `transition_terms()` checks the energy grids without interpolation and compares the sum of the three terms with the raw total absorption.
 Passing `dipole` also checks the dipole term against the separate run. A missing column, mismatched grid or intensity difference outside the tolerance raises `ValueError`.
+
+### `AnalyzeFdmXasLdos`
+
+Compare XAS with local density of states (LDOS) at one absorbing site.
+This example uses a single-site run with `Density_all` from the November 5,
+2026 revision. Keep the input alongside the raw XAS, convolved XAS, BAV log
+and complete set of SD files for its `Filout` prefix.
+
+```python
+from fdmnes_util.analyze_fdm_xas_ldos import AnalyzeFdmXasLdos
+from fdmnes_util.fdm_inp import FdmInp
+
+run = AnalyzeFdmXasLdos(FdmInp("read_pdb.inp", format_year=2026))
+data = run.spectra(run.center_sd, fermi=True, raw_column="<xanes>", per_absorber=True)
+raw_energy, raw_xas = data.raw
+conv_energy, conv_xas = data.convolved
+dos_energy, p_ldos = data.dos_energy, data.sd.get_ldos(l="p")
+```
+
+`center_sd` checks the BAV completion record and the set of SD files, then
+returns the SD reader for the atom at the cluster origin. The input
+`Absorber` identifies an atom row in the original structure. The log uses
+`ia` to index the symmetrized cluster. To choose a specific SD file (`N` in `*_sdN.txt`), pass
+its path to `read_xas_ldos()`. The existing `DosPlotWorkflow.read_xas_ldos()`
+entry point calls the same implementation.
+
+In the `XasLdosData` result from `spectra()`, `raw` and `convolved` each
+hold an energy and intensity pair. Use `dos_energy` for LDOS. Set
+`fermi=True` for a Fermi-relative axis. If the Fermi energy is missing,
+`has_efermi` is false and the plot should omit the Fermi marker.
+`per_absorber` and `scale` apply only to XAS intensities.
+
+| Operation | Inputs and results |
+| --- | --- |
+| `AnalyzeFdmXasLdos(inp, prefix=None, *, multiplicity=1)` | By default, the class resolves `Filout` relative to the input directory. The multiplicity must be a positive integer. |
+| `from_case()` / `check_inputs()` | The constructor checks the prefix, displacement (Å) and any specified radius, absorber row and equivalent rows. The second method checks the method and quadrupole flag for each run and compares shared conditions and multiplicities. |
+| `check_output()` / `checked_convolution()` | The first checks completion and any specified conditions. The second also checks neighboring SD files and output timestamps, then returns photon energy and convolved intensity. |
+| `ldos_curves()` / `orbital_components()` | The first returns named curves for the absorber and selected neighbors. The second checks that the projected components sum to the density of their orbital group. |
+| `site_spectra()` | For relative-energy inputs, returns a `SiteSpectra` with XAS and LDOS on photon-energy axes. It stores the multiplicity separately from the intensities. Use `on_raw_grid(columns)` to align selected curves to the raw XAS grid. |
+| `on_grid()` | Shifts the axes by `shift` eV and interpolates. Rows contain convolved XAS, raw XAS and requested LDOS, in that order. XAS is per absorber. Out-of-range points raise `ValueError` by default. |
+| `compare_convolutions(green)` | Checks the finite difference and Green function inputs. Returns a dictionary with both photon-energy grids, convolved intensities, edge energies and shared multiplicity, without interpolation or normalization. |
+
+**Compare a dipole-only run with a quadrupole-enabled run**
+
+Use two finite difference runs with relative energies and matching raw and
+convolved XAS grids. Only `Filout` and `Quadrupole` should differ between
+`dipole.inp` and `quad.inp`.
+
+```python
+from fdmnes_util.analyze_fdm_xas_ldos import AnalyzeFdmXasLdos
+from fdmnes_util.fdm_inp import FdmInp
+
+dipole = AnalyzeFdmXasLdos(FdmInp("dipole.inp", format_year=2026))
+total = AnalyzeFdmXasLdos(FdmInp("quad.inp", format_year=2026))
+grid = total.raw.get_eng()
+result = dipole.compare_transitions(
+    total, grid=grid, shift=0.0, edge=total.raw.get_eedge()
+)
+e1e1, e1e2, e2e2 = result["terms"]
+conv_total, raw_total = result["total"]
+```
+
+`compare_transitions()` checks the inputs and run settings. Before interpolation
+it verifies the sum of the terms against total absorption and the dipole term
+against the independent dipole run. The three rows of `terms` use `energy`.
+Both `dipole` and `total` have two rows on the specified grid, convolved
+then raw. The `total` curves include all enabled transitions. Inconsistent
+conditions or intensities raise `ValueError`. A missing completion record
+raises its subclass `IncompleteCase`.
 
 ## Plotting
 
@@ -640,6 +717,9 @@ Draw XAS and orbital-resolved LDOS using prepared numerical arrays.
 | Method and parameter defaults | Parameter meanings | Return value |
 | --- | --- | --- |
 | `plot(xas, orbital_spectra, output, *, fermi_position=None, fermi=False)` | `xas` Tuple of energy and absorption arrays. `orbital_spectra` Iterable of (orbital, energy, LDOS) tuples. `output` Output file path. `fermi_position` Reference energy marker on every axis, when known. `fermi` Whether the energy axis is relative to the Fermi level. | pathlib.Path: Path to the generated figure. |
+| `spectral_window(energy, signal, limits, *, origin=0.0)` | Subtracts the origin and selects a closed interval. | Energy and intensity in the display interval. |
+| `set_spectral_ylim(axis, scale_range, *, keep_shared=False)` | Adds 5% above the positive maximum in the scaling interval. | Changes the limits only. With `keep_shared=True`, preserves a higher upper limit already set on a shared axis. |
+| `share_spectral_ylim(axes)` | Multiple Matplotlib axes. | Applies a common vertical range covering all panel limits. |
 | `plot_experiment_ldos(*, calculated_energy, calculated_absorption, raw_energy, raw_absorption, observed_energy, observed_absorption, ldos_energy, ldos_density, fermi_energy, output, xmin=None, xmax=None)` | `calculated_energy` Photon energies of broadened XAS. `calculated_absorption` Broadened absorption values. `raw_energy` Photon energies of unbroadened XAS. `raw_absorption` Unbroadened absorption values. `observed_energy` Experimental photon energies. `observed_absorption` Scaled and shifted experimental XAS. `ldos_energy` Photon energies corresponding to the LDOS grid. `ldos_density` p-orbital LDOS values. `fermi_energy` Fermi level in photon-energy coordinates. `output` Destination figure filename. `xmin` Optional lower photon-energy limit. `xmax` Optional upper photon-energy limit. | pathlib.Path: Saved figure path. |
 
 **Example**
