@@ -38,6 +38,7 @@
 import argparse
 
 from fdmnes_util.analyze_fdm_average import AnalyzeFdmAverage
+from fdmnes_util.analyze_fdm_xas import AnalyzeFdmXas
 from fdmnes_util.fdm_sd import FdmSd
 from fdmnes_util.util.dos_plot_workflow import DosPlotWorkflow
 from fdmnes_util.fdm_conv import FdmConv
@@ -247,17 +248,11 @@ def main(argv=None):
             parser.error("--input requires --raw-xas-files for energy metadata")
 
         input_file = FdmInp(options.input)
-        reference_shift, absolute_fermi = analyzer.energy_reference(
-            input_file,
-            reference_spectrum,
-            fermi=options.fermi,
+        energy_offset, fermi_position = AnalyzeFdmXas.energy_shift(
+            reference_spectrum, input_is_photon=input_file.get_energygpho(),
+            fermi_position=0.0 if options.fermi else None, energy_offset=options.energy_offset,
         )
-        energy_offset += reference_shift
-        # フェルミ基準の軸では縦線も原点に移し、ユーザー指定のシフトを適用する。
-        fermi_position = options.energy_offset
-        if not options.fermi:
-            fermi_position += absolute_fermi
-        else:
+        if options.fermi:
             xlabel = "Energy above Fermi [eV]"
     else:
         if options.fermi:

@@ -9,7 +9,6 @@ from typing import NamedTuple, Optional
 
 import numpy as np
 
-from .analyze_fdm_average import AnalyzeFdmAverage
 from .analyze_fdm_xas import AnalyzeFdmXas
 from .fdm_bav import FdmBav
 from .fdm_conv import FdmConv
@@ -34,7 +33,7 @@ class IncompleteCase(ValueError):
 
 @dataclass
 class SiteSpectra:
-    """単一サイトの光子軸と強度の2列配列。多重度は平均用で、強度に掛けていない。"""
+    """単一サイトの指定軸と強度の2列配列。多重度は平均用で、強度に掛けていない。"""
 
     name: str
     folder: Path
@@ -46,6 +45,10 @@ class SiteSpectra:
     orbitals: dict
     symmetry: str
     absorber: int | None
+    fermi_position: float | None = None
+    has_efermi: bool = False
+    per_absorber: bool = False
+    scale: float = 1.0
 
     def on_raw_grid(self, columns, *, bounds="raise"):
         """生 XAS の格子に指定した曲線をそろえる。規格化は各曲線の原格子で行う。"""
@@ -153,8 +156,14 @@ class AnalyzeFdmXasLdos:
         if green is not None:
             return AnalyzeFdmXas.execution_conditions(self.log, green=green, quadrupole=quadrupole)
 
-    def checked_convolution(self):
-        """入力より新しい一式の出力と周囲の LDOS を確認して光子軸の畳み込み曲線を返す。"""
+    def energy_shift(self, fermi_position=None):
+        """同一計算の XAS と LDOS に適用する移動量と EF の表示位置（eV）。"""
+        return AnalyzeFdmXas.energy_shift(
+            self.raw, input_is_photon=self.inp.get_energygpho(), fermi_position=fermi_position,
+        )
+
+    def checked_convolution(self, *, fermi_position=None):
+        """入力より新しい一式の出力と周囲の LDOS を確認して指定軸の畳み込み曲線を返す。"""
         sites = self.sites
         if len(sites) < 2:
             raise ValueError(f"周囲の LDOS がありません: {self.log.path}")
@@ -166,33 +175,29 @@ class AnalyzeFdmXasLdos:
                 raise ValueError(f"入力より古い出力です: {path}")
         if len(self.conv.get_eng()) < 2:
             raise ValueError(f"畳み込み XAS の点数が足りません: {self.conv.path}")
-        if self.inp.get_energygpho():
-            return self.conv.get_eng(), self.conv.get_xas()
-        return AnalyzeFdmXas.photon_energy(self.conv, self.raw)
+        shift, _ = self.energy_shift(fermi_position)
+        return self.conv.get_eng() + shift, self.conv.get_xas()
 
-    def compare_convolutions(self, green):
-        """同じ入力条件の FDM と Green の畳み込み曲線を元の強度と光子軸で返す。
-
-        各曲線に対応する E_edge と共通のサイト多重度を保持する。補間や規格化は行わない。
-        """
+    def compare_convolutions(self, green, *, fermi_position=None):
+        """同じ入力条件の FDM と Green の畳み込み曲線と各 EF の表示位置を返す。"""
         self.check_inputs(fdm=self, green=green)
-        return {
-            "fdm": self.checked_convolution(),
-            "green": green.checked_convolution(),
-            "fdm_fermi": self.raw.get_eedge(),
-            "green_fermi": green.raw.get_eedge(),
-            "weight": self.multiplicity,
-        }
+        curves = {"weight": self.multiplicity}
+        for label, run in (("fdm", self), ("green", green)):
+            curves[label] = run.checked_convolution(fermi_position=fermi_position)
+            _, curves[f"{label}_fermi"] = run.energy_shift(fermi_position)
+        return curves
 
-    def spectra(self, sd, *, fermi=False, raw_column=None, per_absorber=False, scale=1.0):
+    def spectra(self, sd, *, fermi=False, fermi_position=None, raw_column=None, per_absorber=False, scale=1.0):
         """指定した SD と生・畳み込み XAS の原格子を保ち、エネルギー基準をそろえる。"""
-        shift, marker = AnalyzeFdmAverage().energy_reference(self.inp, self.raw, fermi=fermi)
+        if fermi and fermi_position is not None:
+            raise ValueError("Specify either fermi or fermi_position")
+        shift, marker = self.energy_shift(0.0 if fermi else fermi_position)
         raw, conv = AnalyzeFdmXas.xas_curves(
             self.raw, self.conv, raw_column=raw_column, shift=shift,
             per_absorber=per_absorber, scale=scale,
         )
         return XasLdosData(
-            raw, conv, sd.get_eng() + shift, sd, 0.0 if fermi else marker, self.raw.has_efermi(),
+            raw, conv, sd.get_eng() + shift, sd, marker, self.raw.has_efermi(),
         )
 
     @staticmethod
@@ -204,6 +209,7 @@ class AnalyzeFdmXasLdos:
         format_year=None,
         ispin=1,
         fermi=False,
+        fermi_position=None,
         raw_column=None,
         per_absorber=False,
     ):
@@ -220,7 +226,7 @@ class AnalyzeFdmXasLdos:
         """
         sd = FdmSd(sd_path, format_year=format_year, ispin=ispin).select_reader()
         return AnalyzeFdmXasLdos(inp, prefix).spectra(
-            sd, fermi=fermi, raw_column=raw_column, per_absorber=per_absorber,
+            sd, fermi=fermi, fermi_position=fermi_position, raw_column=raw_column, per_absorber=per_absorber,
         )
 
     @staticmethod
@@ -292,10 +298,13 @@ class AnalyzeFdmXasLdos:
         return curves
 
     def site_spectra(self, *, orbitals, neighbors=(), projections=None, multiplicity=None,
-                     raw_column="<xanes>", per_absorber=False, scale=1.0, name=None):
-        """一つの吸収サイトの光子軸、XAS、LDOS と平均用の情報を返す。"""
+                     raw_column="<xanes>", per_absorber=False, scale=1.0, name=None,
+                     fermi_position=None, green=None):
+        """一つの吸収サイトの指定軸、XAS、LDOS と平均用の情報を返す。"""
         if self.inp.get_energygpho():
             raise ValueError(f"相対軸の入力が必要です: {self.inp.path}")
+        if green is not None:
+            self.check_output(green=green)
         if raw_column is None:
             raise ValueError("A raw XAS column is required for site spectra")
         if multiplicity is None:
@@ -303,10 +312,11 @@ class AnalyzeFdmXasLdos:
         if multiplicity <= 0:
             raise ValueError("Multiplicity must be positive")
         data = self.spectra(
-            self.center_sd, raw_column=raw_column, per_absorber=per_absorber, scale=scale,
+            self.center_sd, fermi_position=fermi_position, raw_column=raw_column, per_absorber=per_absorber, scale=scale,
         )
         edge = self.raw.get_eedge()
-        curves = self.ldos_curves(orbitals, neighbors=neighbors, projections=projections, shift=edge)
+        shift, _ = self.energy_shift(fermi_position)
+        curves = self.ldos_curves(orbitals, neighbors=neighbors, projections=projections, shift=shift)
         folder = self.inp.path.parent
         vector = self.inp.get_dpos() if self.inp.format_year == 2026 else None
         return SiteSpectra(
@@ -314,30 +324,34 @@ class AnalyzeFdmXasLdos:
             multiplicity, edge, np.column_stack(data.raw), np.column_stack(data.convolved),
             curves, self.center["point_group"],
             self.inp.get_absorber() if "absorber" in self.inp.tags else None,
+            data.fermi_position, data.has_efermi, per_absorber, scale,
         )
 
     def on_grid(self, grid, *, shift, raw_column="<xanes>", scale=1.0, bounds="raise",
-                orbitals=(), neighbors=(), coordination=None):
+                orbitals=(), neighbors=(), coordination=None, named=False):
         """同じ格子で畳み込み後・前の XAS、中心と近接殻の LDOS を指定順に返す。
 
         吸収原子あたりの換算と scale は XAS のみに適用する。
+        named=True では convolved、raw、軌道名をキーとする辞書を返す。
         指定した近接殻がない場合は列のずれを防ぐため停止する。
         """
         raw, conv = AnalyzeFdmXas.xas_curves(
             self.raw, self.conv, raw_column=raw_column, shift=shift,
             per_absorber=True, scale=scale, grid=grid, bounds=bounds,
         )
-        rows = [conv[1], raw[1]]
+        rows = {"convolved": conv[1], "raw": raw[1]}
         if orbitals or neighbors:
             curves = self.ldos_curves(
                 orbitals, neighbors=neighbors, coordination=coordination, require_neighbors=True,
                 shift=shift, grid=grid, bounds=bounds,
             )
-            rows.extend(curve[:, 1] for curve in curves.values())
-        return np.asarray(rows)
+            if rows.keys() & curves.keys():
+                raise ValueError("LDOS labels conflict with XAS columns")
+            rows.update((name, curve[:, 1]) for name, curve in curves.items())
+        return rows if named else np.asarray(list(rows.values()))
 
     def compare_transitions(self, total, *, grid, shift, edge, scale=1.0, bounds="raise",
-                            green=None, expected_settings=None, orbitals=(), skip_incomplete_green=False):
+                            green=None, expected_settings=None, orbitals=(), skip_incomplete_green=False, named=False):
         """同じ構造の有限差分法の双極子計算と四重極を含む計算を照合する。
 
         total は四重極を含む計算。green は任意の Green 法の双極子計算。
@@ -369,6 +383,6 @@ class AnalyzeFdmXasLdos:
             checked(green, green=True)
             runs["green"] = green
         for label, run in runs.items():
-            curves[label] = run.on_grid(grid, shift=shift, scale=scale, bounds=bounds)
+            curves[label] = run.on_grid(grid, shift=shift, scale=scale, bounds=bounds, named=named)
         curves["ldos"] = total.ldos_curves(orbitals, shift=shift, grid=grid, bounds=bounds)
         return curves

@@ -69,6 +69,13 @@ class AnalyzeFdmXas:
         average = np.average(values, axis=0, weights=weights)
         return energy, average
 
+    @classmethod
+    def average_sites(cls, spectra, multiplicities, *, sites, atoms):
+        """同一格子上の吸収原子あたりの曲線を、等価原子数で重み付けして平均する。"""
+        weights = tuple(multiplicities)
+        cls.check_multiplicities(weights, sites=sites, atoms=atoms)
+        return cls.average(spectra, weights)
+
     @staticmethod
     def check_multiplicities(weights, *, sites, atoms):
         """独立サイトごとの等価原子数とセル内の対象原子の総数を照合する。"""
@@ -214,39 +221,43 @@ class AnalyzeFdmXas:
         return energy, intensity
 
     @staticmethod
-    def energy_reference(energy, raw_xas, *, input_is_photon, fermi):
-        """SAE の FDplot_XASs が使うエネルギー軸変換を行う。
+    def energy_shift(raw_xas, *, input_is_photon, fermi_position=None, energy_offset=0.0):
+        """入力軸からの移動量と移動後の EF の表示位置を eV で返す。
 
-        光子エネルギー指定がない計算の軸は吸収端基準。-f 指定時はフェルミ準位基準に変換する。計算軸が光子エネルギーの場合は E_edge と E_Fermi の両方を引く。
-
-        Args:
-            energy: エネルギー値の配列（eV）。
-            raw_xas: 対応する生 XAS と吸収端・フェルミエネルギーを保持する FdmTxt。
-            input_is_photon: 計算入力で Energpho を指定しているか。
-            fermi: True の場合はフェルミ準位基準、False の場合は光子エネルギー基準。
-
-        Returns:
-            numpy.ndarray: 指定の基準に変換したエネルギー格子（eV）。
-
-        Raises:
-            ValueError: 生 XAS の見出しに吸収端エネルギーがない場合。
+        None は光子軸、0 は EF 基準、その他の数値は EF を置く比較用の座標。
+        energy_offset は基準を選んだ後で全曲線と目印に加える位置合わせ量。
+        E_edge は光子軸への換算値。旧形式の E_Fermi は出力軸の補正であり、
+        欠落時の互換値 0 は準位の測定値ではない。BAV の内部準位は加算しない。
         """
-        energy = np.asarray(energy)
-        edge_energy = raw_xas.get_eedge()
-        fermi_energy = raw_xas.get_efermi()
-
-        if edge_energy is None:
+        edge = raw_xas.get_eedge()
+        if edge is None:
             raise ValueError("The raw XAS file has no edge energy")
+        if not np.isfinite(edge):
+            raise ValueError("The absorption-edge energy must be finite")
+        offset = raw_xas.get_efermi()
+        if not np.isfinite(offset):
+            raise ValueError("The Fermi energy must be finite")
+        relative = fermi_position is not None
+        shift = convert_energy(0.0, edge, offset, input_is_photon=input_is_photon, fermi=relative)
+        if not np.isfinite(energy_offset):
+            raise ValueError("The energy offset must be finite")
+        if relative:
+            if not np.isfinite(fermi_position):
+                raise ValueError("The requested Fermi position must be finite")
+            shift += fermi_position
+        else:
+            fermi_position = edge + offset
+        return shift + energy_offset, fermi_position + energy_offset
 
-        if input_is_photon and not fermi:
-            energy = energy.copy()
-        return convert_energy(
-            energy,
-            edge_energy,
-            fermi_energy,
-            input_is_photon=input_is_photon,
-            fermi=fermi,
+    @classmethod
+    def energy_reference(cls, energy, raw_xas, *, input_is_photon, fermi=False, fermi_position=None):
+        """光子軸、EF をゼロとする軸（fermi=True）、指定位置の軸のいずれかに移す。"""
+        if fermi and fermi_position is not None:
+            raise ValueError("Specify either fermi or fermi_position")
+        shift, _ = cls.energy_shift(
+            raw_xas, input_is_photon=input_is_photon, fermi_position=0.0 if fermi else fermi_position,
         )
+        return np.asarray(energy) + shift
 
     @classmethod
     def site_spectra(

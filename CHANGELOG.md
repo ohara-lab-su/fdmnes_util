@@ -8,6 +8,15 @@
 
 The [Japanese changelog](CHANGELOG.ja.md) is the source for this translation.
 
+## v0.1.23 (2026-12-31)
+
+- Display XAS and LDOS on a photon energy axis or place the Fermi level at zero or a chosen coordinate. Three bundled scripts use the shared calculation for curves and markers.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- `average_sites()` checks the independent site count and total number of equivalent atoms before weighting by multiplicity. Use `named=True` in `on_grid()` and `compare_transitions()` to select curves by name.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- Use `windowed_spectra()` to select the same display interval for multiple curves and `save_figure()` to save a figure while keeping it open.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.1.22 (2026-12-31)
 
 - `AnalyzeFdmXasLdos` reads raw and convolved XAS and the LDOS of the absorber

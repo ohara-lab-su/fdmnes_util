@@ -84,36 +84,23 @@ def main() -> None:
     measured = AthenaNor(args.experiment)
 
     # 畳み込み前後と LDOS は元のエネルギー格子を個別に保持する。
-    calculated_energy, absorption = AnalyzeFdmXas.photon_energy(conv, raw)
-    raw_energy = AnalyzeFdmXas.energy_reference(
-        raw.get_eng(),
-        raw,
-        input_is_photon=False,
-        fermi=False,
+    shift, fermi_position = AnalyzeFdmXas.energy_shift(
+        raw, input_is_photon=False, energy_offset=args.energy_offset,
     )
-    ldos_energy = AnalyzeFdmXas.energy_reference(
-        sd.get_eng(),
-        raw,
-        input_is_photon=False,
-        fermi=False,
-    )
-    # 実験との位置合わせは全計算曲線とフェルミ準位に同じ量を加える。
-    offset = args.energy_offset
-    absolute_fermi = raw.get_eedge() + raw.get_efermi()
     scaled_absorption = measured.get_nor() / args.experiment_scale
     measured_absorption = scaled_absorption + args.experiment_offset
 
     plotter = PlotFdmXasLdos()
     output = plotter.plot_experiment_ldos(
-        calculated_energy=calculated_energy + offset,
-        calculated_absorption=absorption,
-        raw_energy=raw_energy + offset,
+        calculated_energy=conv.get_eng() + shift,
+        calculated_absorption=conv.get_xas(),
+        raw_energy=raw.get_eng() + shift,
         raw_absorption=raw.get_xas(),
         observed_energy=measured.get_eng(),
         observed_absorption=measured_absorption,
-        ldos_energy=ldos_energy + offset,
+        ldos_energy=sd.get_eng() + shift,
         ldos_density=sd.get_ldos(l="p"),
-        fermi_energy=absolute_fermi + offset,
+        fermi_energy=fermi_position,
         output=args.output,
         xmin=args.xmin,
         xmax=args.xmax,

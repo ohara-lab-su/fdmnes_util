@@ -8,6 +8,15 @@
 
 変更履歴は日本語版を正本とし、英語版をその内容に揃えます。
 
+## v0.1.23 (2026-12-31)
+
+- XAS と LDOS の表示で、光子エネルギー軸、フェルミ準位をゼロにした軸、指定位置に置く軸を選べます。配布スクリプト3本でも曲線と目印の位置を共通の処理で決めます。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- `average_sites()` は独立サイト数と等価原子の総数を確認して多重度平均を求めます。`on_grid()` と `compare_transitions()` では `named=True` で曲線を名前で取得できます。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- `windowed_spectra()` で複数の曲線の表示区間をそろえ、`save_figure()` で同じ図を閉じずに保存できます。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.1.22 (2026-12-31)
 
 - `AnalyzeFdmXasLdos` で、同じ計算の畳み込み前後の XAS と吸収原子・近接原子の
