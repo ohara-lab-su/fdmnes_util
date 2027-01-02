@@ -336,6 +336,12 @@ class FdmStructure:
             ValueError: 元素記号と座標の件数が一致しない場合。
             KeyError: 元素記号を原子番号に変換できない場合。
         """
+        import numpy as np
+
+        def format_value(value):
+            """読み戻したときに元の数値を保ち、短い値だけ従来の表示幅にそろえる。"""
+            return np.format_float_positional(float(value), unique=True, min_digits=4).rjust(8)
+
         parameters = self._cell_parameters()
         lines = []
         if molecule:
@@ -343,7 +349,7 @@ class FdmStructure:
         else:
             lines.append(" Crystal")
 
-        cell_line = "      " + " ".join(f"{value:8.4f}" for value in parameters)
+        cell_line = "      " + " ".join(format_value(value) for value in parameters)
         lines.append(cell_line)
 
         if hasattr(self.structure, "get_coords_direct"):
@@ -359,7 +365,7 @@ class FdmStructure:
             atomic_number = ElementTable.get_atomic_number1(symbol)
             atom_line = (
                 f"   {atomic_number:2d} "
-                f"{position[0]:8.4f} {position[1]:8.4f} {position[2]:8.4f}"
+                f"{format_value(position[0])} {format_value(position[1])} {format_value(position[2])}"
                 f"    ! {symbol}"
             )
             lines.append(atom_line)

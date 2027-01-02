@@ -8,6 +8,10 @@
 
 The [Japanese changelog](CHANGELOG.ja.md) is the source for this translation.
 
+## v0.1.24 (2027-01-02)
+
+- Fixed four-decimal rounding of cell lengths, angles and fractional coordinates in FdmStructure.render(). Reading the written values back now preserves the original numbers. Existing input files are unchanged.
+
 ## v0.1.23 (2026-12-31)
 
 - Display XAS and LDOS on a photon energy axis or place the Fermi level at zero or a chosen coordinate. Three bundled scripts use the shared calculation for curves and markers.
